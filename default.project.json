@@ -34,14 +34,17 @@
 
     "Workspace": {
       "$className": "Workspace",
-      "Baseplate": {
+      "Floor": {
         "$className": "Part",
         "$properties": {
           "Anchored": true,
           "Locked": true,
-          "Size": [2048, 16, 2048],
-          "Position": [0, -8, 0],
-          "Color": [0.2, 0.45, 1]
+          "Size": [512, 1, 512],
+          "Position": [0, -0.45, 0],
+          "Color": [0.2, 0.45, 1],
+          "Material": "SmoothPlastic",
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
         }
       },
       "Egg": {
