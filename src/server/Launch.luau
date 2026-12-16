@@ -1,0 +1,225 @@
+-- The launch: stand on a pad -> the timing meter starts -> stop it -> the roll goes.
+--
+-- Fair play: the server times the meter itself. The player's game says how long it waited before pressing;
+-- the server only accepts that if it fits the time the server measured (allowing for the player's ping),
+-- otherwise it uses its own time. The server then works out the whole run with RollSim (the same code every
+-- player's screen uses to draw it), so the distance, egg and Sheets are always decided here.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RollSim = require(ReplicatedStorage.Shared.RollSim)
+local Remotes = require(script.Parent.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+
+local Launch = {}
+
+local pads = {} -- [i] = { Lane, Stand, Prompt, Display, Owner, State = nil | "Charging" | "Rolling" }
+local active = {} -- [player] = { Pad, State, ChargeStart, Token }
+local map = nil
+
+local START_DELAY = 0.15 -- the roll starts this long after the server decides it (time to reach everyone)
+
+local function freeze(player, frozen)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	if frozen then
+		humanoid:SetAttribute("TPWalk", humanoid:GetAttribute("TPWalk") or humanoid.WalkSpeed)
+		humanoid.WalkSpeed = 0
+		humanoid.JumpHeight = 0
+		humanoid.JumpPower = 0
+	else
+		humanoid.WalkSpeed = humanoid:GetAttribute("TPWalk") or 16
+		humanoid:SetAttribute("TPWalk", nil)
+		humanoid.JumpHeight = 7.2
+		humanoid.JumpPower = 50
+	end
+end
+
+local function freePad(index, owner)
+	local pad = pads[index]
+	if not pad or pad.Owner ~= owner then
+		return
+	end
+	pad.Owner = nil
+	pad.State = nil
+	pad.Prompt.Enabled = true
+	if map then
+		map.SetDisplayVisible(index, true)
+	end
+end
+
+-- Stops a meter that's running (they left, it timed out, or they cancelled)
+local function cancel(player)
+	local a = active[player]
+	if not a or a.State ~= "Charging" then
+		return
+	end
+	active[player] = nil
+	freePad(a.Pad, player)
+	freeze(player, false)
+	if player.Parent then
+		Remotes.Charge:FireClient(player, nil)
+	end
+end
+
+function Launch.StartCharge(player, index)
+	local pad = pads[index]
+	local data = PlayerData.Get(player)
+	if not pad or not data then
+		return
+	end
+	if active[player] then
+		return -- already launching or still rolling
+	end
+	if pad.Owner then
+		Remotes.Toast:FireClient(player, "That pad is busy, try another one!")
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or (root.Position - pad.Stand.Position).Magnitude > 16 then
+		return
+	end
+	pad.Owner = player
+	pad.State = "Charging"
+	pad.Prompt.Enabled = false
+	local token = {}
+	active[player] = { Pad = index, State = "Charging", ChargeStart = os.clock(), Token = token }
+	-- stand them on the pad, facing the track
+	character:PivotTo(pad.Stand)
+	freeze(player, true)
+	Remotes.Charge:FireClient(player, { Pad = index, Lane = pad.Lane })
+	task.delay(Config.MeterTimeout, function()
+		local a = active[player]
+		if a and a.Token == token and a.State == "Charging" then
+			cancel(player)
+		end
+	end)
+end
+
+-- How long the meter really ran: the player's own number if it's believable, otherwise the server's
+function Launch.MeterTime(serverElapsed, clientElapsed, ping)
+	if type(clientElapsed) ~= "number" or clientElapsed ~= clientElapsed then
+		return serverElapsed, false
+	end
+	-- They pressed, then it took their ping to reach us, so their time is a bit less than ours.
+	-- It can't be more than ours, and only so much less.
+	local slack = math.clamp((ping or 0) * 2, 0, 0.6) + 0.12
+	if clientElapsed <= serverElapsed + 0.03 and clientElapsed >= serverElapsed - slack then
+		return clientElapsed, true
+	end
+	return serverElapsed, false
+end
+
+function Launch.Speed(grade, strengthLevel)
+	return Config.LaunchSpeed * grade.Power * Config.UpgradeMultiplier("Strength", strengthLevel)
+end
+
+local function award(player, a, run, grade)
+	active[player] = nil
+	freePad(a.Pad, player)
+	local data = PlayerData.Get(player)
+	if not data or not player.Parent then
+		return
+	end
+	local distance = math.floor(run.Distance * 10) / 10
+	local zoneIndex, zone = Config.ZoneAt(distance)
+	local sheets = math.floor(distance * Config.SheetsPerStud) + (Config.GradeBonus[grade.Name] or 0)
+	local newRecord = distance > data.Best
+	data.Sheets += sheets
+	data.Launches += 1
+	data.TotalDistance += distance
+	if grade.Name == "PERFECT!" then
+		data.Perfects += 1
+	end
+	if newRecord then
+		data.Best = distance
+	end
+	data.Eggs[zone.Egg] = (data.Eggs[zone.Egg] or 0) + 1
+	PlayerData.Send(player)
+	Remotes.Result:FireClient(player, {
+		Distance = distance,
+		Grade = grade.Name,
+		NewRecord = newRecord,
+		Best = data.Best,
+		Egg = zone.Egg,
+		Zone = zoneIndex,
+		Sheets = sheets,
+	})
+end
+
+function Launch.Release(player, clientElapsed)
+	local a = active[player]
+	if not a or a.State ~= "Charging" then
+		return { Ok = false }
+	end
+	local data = PlayerData.Get(player)
+	if not data then
+		return { Ok = false }
+	end
+	local serverElapsed = os.clock() - a.ChargeStart
+	local ping = 0
+	pcall(function()
+		ping = player:GetNetworkPing()
+	end)
+	local t = Launch.MeterTime(serverElapsed, clientElapsed, ping)
+	if t < 0.2 then
+		return { Ok = false } -- (too early: a stray tap from walking onto the pad)
+	end
+	local position = Config.MeterPosition(t)
+	local grade = Config.Grade(math.abs(position - 0.5))
+	local speed = Launch.Speed(grade, data.Strength)
+	local paper = Config.PaperFor(data.Endurance)
+	local run = RollSim.Run(RollSim.Options(Config, speed, paper))
+
+	local pad = pads[a.Pad]
+	a.State = "Rolling"
+	pad.State = "Rolling"
+	freeze(player, false)
+	if map then
+		map.SetDisplayVisible(a.Pad, false)
+	end
+	Remotes.Roll:FireAllClients({
+		UserId = player.UserId,
+		Pad = a.Pad,
+		Lane = pad.Lane,
+		Speed = speed,
+		PaperLength = paper,
+		Grade = grade.Name,
+		Distance = run.Distance,
+		Start = workspace:GetServerTimeNow() + START_DELAY,
+	})
+	task.delay(START_DELAY + run.Duration + 0.1, award, player, a, run, grade)
+	return { Ok = true, Grade = grade.Name, Position = position }
+end
+
+function Launch.Cancel(player)
+	cancel(player)
+	return { Ok = true }
+end
+
+function Launch.IsBusy(player)
+	return active[player] ~= nil
+end
+
+function Launch.Init(mapModule, padList)
+	map = mapModule
+	pads = padList
+	for index, pad in pads do
+		pad.Prompt.Triggered:Connect(function(player)
+			Launch.StartCharge(player, index)
+		end)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local a = active[player]
+		if a then
+			active[player] = nil
+			freePad(a.Pad, player) -- (a roll already on its way still finishes on everyone's screens)
+		end
+	end)
+end
+
+return Launch

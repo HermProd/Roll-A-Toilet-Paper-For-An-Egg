@@ -1,0 +1,257 @@
+-- The always-on screen bits: Sheets (top left), your best distance (top middle), and while your own roll is
+-- going: the live distance, speed, paper left, and how far to the next egg zone.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local UI = require(script.Parent.UI)
+local Net = require(script.Parent.Net)
+
+local C = UI.Colors
+local Hud = {}
+
+-- ===== Sheets (top left) =====
+local sheetsPanel = UI.Panel({
+	Name = "Sheets",
+	Position = UDim2.fromOffset(16, 16),
+	Size = UDim2.fromOffset(230, 64),
+	Parent = UI.Root,
+})
+-- a little stack of toilet paper sheets as the icon
+for i = 0, 2 do
+	local sheet = UI.Make("Frame", {
+		Name = "SheetIcon",
+		Position = UDim2.fromOffset(12 + i * 4, 10 + i * 4),
+		Size = UDim2.fromOffset(30, 36),
+		BackgroundColor3 = i == 2 and C.White or Color3.fromRGB(225, 232, 245),
+		Rotation = -8 + i * 6,
+		Parent = sheetsPanel,
+	})
+	UI.Corner(sheet, 4)
+	UI.Stroke(sheet, 2)
+end
+local sheetsText = UI.Label({
+	Name = "Amount",
+	Position = UDim2.fromOffset(60, 6),
+	Size = UDim2.new(1, -70, 0, 34),
+	Text = "0",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = sheetsPanel,
+})
+UI.Label({
+	Name = "Caption",
+	Position = UDim2.fromOffset(60, 38),
+	Size = UDim2.new(1, -70, 0, 18),
+	Text = "SHEETS",
+	TextColor3 = C.Grey,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = sheetsPanel,
+})
+
+-- ===== Best distance (top middle) =====
+local bestPanel = UI.Panel({
+	Name = "Best",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	Size = UDim2.fromOffset(260, 56),
+	BackgroundColor3 = Color3.fromRGB(120, 200, 255),
+	Parent = UI.Root,
+})
+local bestText = UI.Label({
+	Name = "Text",
+	Position = UDim2.fromOffset(10, 6),
+	Size = UDim2.new(1, -20, 1, -12),
+	Text = "BEST: 0 studs",
+	TextColor3 = C.White,
+	Parent = bestPanel,
+})
+UI.TextStroke(bestText, 2)
+
+-- ===== Live run info (under the best distance) =====
+local live = UI.Make("Frame", {
+	Name = "Live",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 82),
+	Size = UDim2.fromOffset(420, 170),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = UI.Root,
+})
+local distanceText = UI.Label({
+	Name = "Distance",
+	Size = UDim2.new(1, 0, 0, 70),
+	Text = "0.0",
+	TextColor3 = C.White,
+	Parent = live,
+})
+UI.TextStroke(distanceText, 4)
+local speedText = UI.Label({
+	Name = "Speed",
+	Position = UDim2.fromOffset(0, 70),
+	Size = UDim2.new(1, 0, 0, 26),
+	Text = "",
+	TextColor3 = Color3.fromRGB(255, 235, 120),
+	Parent = live,
+})
+UI.TextStroke(speedText, 2)
+local paperBack = UI.Make("Frame", {
+	Name = "PaperBar",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 102),
+	Size = UDim2.fromOffset(300, 22),
+	BackgroundColor3 = Color3.fromRGB(185, 140, 90),
+	Parent = live,
+})
+UI.Corner(paperBack, 8)
+UI.Stroke(paperBack, 3)
+local paperFill = UI.Make("Frame", {
+	Name = "Fill",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = C.White,
+	Parent = paperBack,
+})
+UI.Corner(paperFill, 8)
+local paperText = UI.Label({
+	Name = "Label",
+	Size = UDim2.fromScale(1, 1),
+	Text = "PAPER LEFT",
+	TextColor3 = C.Ink,
+	ZIndex = 3,
+	Parent = paperBack,
+})
+local nextText = UI.Label({
+	Name = "Next",
+	Position = UDim2.fromOffset(0, 132),
+	Size = UDim2.new(1, 0, 0, 28),
+	Text = "",
+	TextColor3 = C.White,
+	Parent = live,
+})
+UI.TextStroke(nextText, 2)
+
+-- "BATHROOM EGG ZONE!" when you roll into a new zone
+local zonePopup = UI.Label({
+	Name = "ZonePopup",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(560, 70),
+	Text = "",
+	Visible = false,
+	ZIndex = 40,
+	Parent = UI.Root,
+})
+UI.TextStroke(zonePopup, 4)
+
+-- Short messages from the server
+local toast = UI.Label({
+	Name = "Toast",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 80),
+	Size = UDim2.fromOffset(520, 34),
+	Text = "",
+	TextColor3 = C.White,
+	Visible = false,
+	ZIndex = 60,
+	Parent = UI.Root,
+})
+UI.TextStroke(toast, 2)
+
+local toastId = 0
+function Hud.Toast(text)
+	toastId += 1
+	local id = toastId
+	toast.Text = text
+	toast.TextTransparency = 0
+	toast.Visible = true
+	task.delay(2.5, function()
+		if toastId == id then
+			UI.Tween(toast, 0.3, { TextTransparency = 1 })
+			task.wait(0.3)
+			if toastId == id then
+				toast.Visible = false
+			end
+		end
+	end)
+end
+
+local shownSheets = 0
+local function showProfile(profile)
+	if not profile then
+		return
+	end
+	local target = profile.Sheets or 0
+	if target > shownSheets and shownSheets > 0 then
+		-- count up
+		local from = shownSheets
+		task.spawn(function()
+			for i = 1, 15 do
+				sheetsText.Text = UI.Short(from + (target - from) * i / 15)
+				task.wait(0.03)
+			end
+			sheetsText.Text = UI.Short(target)
+		end)
+		UI.PopIn(sheetsPanel)
+	else
+		sheetsText.Text = UI.Short(target)
+	end
+	shownSheets = target
+	bestText.Text = "BEST: " .. UI.Studs(profile.Best or 0) .. " studs"
+end
+Net.ProfileChanged.Event:Connect(showProfile)
+showProfile(Net.Data)
+
+local currentZone = 1
+local running = false
+
+function Hud.StartRun()
+	currentZone = 1
+	running = true
+	live.Visible = true
+	UI.PopIn(live)
+end
+
+-- Called every frame while your roll moves
+function Hud.Update(distance, speed, paperLeft, finished)
+	if not running then
+		Hud.StartRun()
+	end
+	distanceText.Text = UI.Studs(distance) .. " studs"
+	speedText.Text = finished and "STOPPED!" or string.format("%d studs/sec", math.floor(speed + 0.5))
+	paperFill.Size = UDim2.fromScale(paperLeft, 1)
+	paperText.Text = paperLeft > 0 and "PAPER LEFT" or "OUT OF PAPER!"
+	local zoneIndex = Config.ZoneAt(distance)
+	if zoneIndex > currentZone then
+		currentZone = zoneIndex
+		local zone = Config.Zones[zoneIndex]
+		zonePopup.Text = string.upper(zone.Egg) .. " ZONE!"
+		zonePopup.TextColor3 = zone.Color
+		zonePopup.TextTransparency = 0
+		UI.PopIn(zonePopup)
+		UI.Sound("Zone", 0.9 + zoneIndex * 0.08)
+		task.delay(1.2, function()
+			if currentZone == zoneIndex then
+				UI.Tween(zonePopup, 0.3, { TextTransparency = 1 })
+			end
+		end)
+	end
+	local nextZone = Config.Zones[zoneIndex + 1]
+	if nextZone then
+		nextText.Text = "Next: " .. nextZone.Egg .. " in " .. math.ceil(nextZone.From - distance) .. " studs"
+		nextText.TextColor3 = nextZone.Color
+	else
+		nextText.Text = "You reached the last zone!"
+		nextText.TextColor3 = Config.Zones[#Config.Zones].Accent
+	end
+	if finished then
+		running = false
+	end
+end
+
+function Hud.HideLive()
+	running = false
+	live.Visible = false
+	zonePopup.Visible = false
+end
+
+Net.Toast.OnClientEvent:Connect(Hud.Toast)
+
+return Hud

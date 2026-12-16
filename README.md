@@ -1,44 +1,63 @@
-# Toilet Paper Egg Game (first version)
+# ROLL A TOILET PAPER FOR AN EGG
 
-## The game idea (my guess, change anything you want!)
+Stand on a launch pad, stop the power meter in the green, and watch your toilet paper roll unroll down the
+track. The farther it gets, the better the egg you win. Spend Sheets on upgrades to roll farther.
 
-- You hold a roll of toilet paper. **Click to roll it** and earn **Rolls** (that's your money).
-- Walk up to the big **Egg** and hold **E** to spend 25 Rolls and hatch a pet.
-- Every pet gives you more **Power**, so each click earns more Rolls.
-- Pets: Bathroom Bunny (common), Plunger Pup, Bubble Bath Bear, and the super rare Golden Roll Dragon (1% chance!).
-- Your Rolls, Eggs and Power save when you leave.
+## Phase 1 (what's in the game now)
 
-## What's in here
+- **World 1: The Bathroom.** A spawn plaza, 4 launch pads, and a 2600-stud track with giant toilets, rubber
+  ducks, soap and spare rolls. It's built by code when the server starts (`src/server/Map.luau`), so you only
+  see it after you press **Play**.
+- **The launch meter.** A marker slides back and forth. Stop it with a click, a tap, Space, or **A** on Xbox.
+  Grades: PERFECT! / Excellent / Great / Good / Weak. Pure timing skill, no luck.
+- **The roll.** It spins, lays a paper trail behind it, shrinks down to the cardboard tube, then the tube
+  scrapes to a stop. Your camera follows your roll, with the live distance, speed, paper left and the next egg.
+- **Egg zones.** Basic 0, Bathroom 100, Golden 250, Rainbow 500, Diamond 1000, Secret 2000+ studs.
+- **Sheets (money)** for every stud rolled, plus a bonus for good grades.
+- **Upgrades.** Strength (faster launch) and Endurance (more paper, a bigger roll).
+- **Saving.** Sheets, upgrades, best distance and eggs save when you leave.
+
+Coming next (Phase 2+): hatching eggs into pets, rebirths, more paper types, more worlds, leaderboards...
+
+## Fair play
+
+The server decides everything: it times the meter itself, works out the whole roll with
+`src/shared/RollSim.luau`, and pays the egg and Sheets. Players' games only draw the roll (using the same
+RollSim, so every screen agrees with the server).
+
+## Changing the game
+
+Almost every number is in `src/shared/Config.luau`: meter speed, grade zones, roll physics, upgrade prices,
+egg zone distances and sounds.
+
+## Files
 
 ```
-default.project.json            <- tells Rojo where everything goes in Studio
-src/server/Leaderstats.server.lua  <- leaderboard + saving
-src/tool/RollScript.server.lua     <- click the toilet paper to earn Rolls
-src/egg/EggScript.server.lua       <- pay Rolls, hatch a pet
-src/world/*.model.json             <- things in the world (Workspace > World): the blue Floor
+default.project.json         <- tells Rojo where everything goes in Studio
+src/shared/Config.luau       <- all the numbers
+src/shared/RollSim.luau      <- the roll's movement (same on server and players' screens)
+src/server/Main.server.luau  <- starts the server, upgrades, saving timer
+src/server/Map.luau          <- builds the world
+src/server/Launch.luau       <- pads, meter timing check, rolls, rewards
+src/server/PlayerData.luau   <- loading and saving
+src/client/Meter.luau        <- the power meter
+src/client/Rolls.luau        <- draws the rolls + the follow camera
+src/client/Hud.luau          <- Sheets, best distance, live run info
+src/client/Results.luau      <- the panel after your roll
+src/client/Menus.luau        <- Upgrades and Eggs
+tools/sim/                   <- a fake Roblox for testing the scripts without Studio
 ```
 
-`default.project.json` also makes the ToiletPaper tool (with its Handle part) and the Egg part (with its ProximityPrompt), so you don't have to build those by hand.
+## How to run it
 
-## How to run it (the easy way)
+Every time: double-click **START HERE.bat** in this folder (it gets the newest version and starts Rojo;
+leave its window open), then in Studio click **Plugins > Rojo > Connect**. To play on Xbox/phone: **File > Publish**.
 
-Every time: double-click **START HERE.bat** in this folder (it gets the newest version and starts Rojo; leave
-its window open), then in Studio click **Plugins > Rojo > Connect**. To play on Xbox/phone: **File > Publish**.
-(`rojo.exe` must be in this folder. It's not stored on GitHub.)
+**Turn on saving:** in Studio go to **Home > Game Settings > Security** and turn on **Enable Studio Access to
+API Services**.
 
-## How to run it (by hand)
+## Tests (for Claude)
 
-1. Put these files in your GitHub repo folder on your computer.
-2. Open a terminal in that folder and run: `rojo serve`
-3. Open Roblox Studio with a new **Baseplate** place.
-4. Click the **Rojo** plugin button, then **Connect**. The scripts, tool and egg show up.
-5. Press **Play**. Click to roll, then walk to the egg and hold E.
-
-**Turn on saving:** in Studio go to **Home > Game Settings > Security** and turn on **Enable Studio Access to API Services**. (You have to publish the game first.) Without this the game still works, it just won't save.
-
-## Ideas for next time
-
-- A real egg shape and a toilet paper mesh
-- Pets that follow you around
-- A shop to buy bigger toilet paper rolls
-- More eggs that cost more and have better pets
+```bash
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau
+```

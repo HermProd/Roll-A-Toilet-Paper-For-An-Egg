@@ -1,0 +1,163 @@
+-- Loads and saves each player's progress. Only the server ever changes it.
+-- Saves when they leave, every 2 minutes, and when the server shuts down. If someone's save couldn't be
+-- read (Roblox's DataStores were down), nothing of theirs is saved that session, so it's never overwritten.
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(script.Parent.Remotes)
+
+local PlayerData = {}
+
+local store = nil
+pcall(function()
+	store = DataStoreService:GetDataStore(Config.SaveKey)
+end)
+
+local profiles = {} -- [player] = data
+local canSave = {} -- [player] = true once their save loaded fine
+local warned = false
+
+local function newData()
+	return {
+		Sheets = Config.StartingSheets,
+		Strength = 1, -- upgrade levels
+		Endurance = 1,
+		Best = 0, -- longest run (studs)
+		Launches = 0,
+		TotalDistance = 0,
+		Perfects = 0,
+		Eggs = {}, -- [egg name] = how many
+	}
+end
+
+-- Fills in anything missing or broken (old saves, bad data)
+local function normalize(data)
+	local fresh = newData()
+	if type(data) ~= "table" then
+		return fresh
+	end
+	for key, value in fresh do
+		if type(data[key]) ~= type(value) then
+			data[key] = value
+		end
+	end
+	for name, count in data.Eggs do
+		if type(name) ~= "string" or type(count) ~= "number" or count < 0 then
+			data.Eggs[name] = nil
+		end
+	end
+	data.Sheets = math.max(0, math.floor(data.Sheets))
+	for _, upgrade in Config.Upgrades do
+		data[upgrade.Id] = math.clamp(math.floor(tonumber(data[upgrade.Id]) or 1), 1, upgrade.Max)
+	end
+	return data
+end
+
+local function save(player)
+	local data = profiles[player]
+	if not data or not canSave[player] or not store then
+		return false
+	end
+	local ok, err = pcall(function()
+		store:UpdateAsync("u_" .. player.UserId, function()
+			return data
+		end)
+	end)
+	if not ok then
+		warn("[TP Egg] Could not save " .. player.Name .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+function PlayerData.Load(player)
+	local data, loadedOk = nil, false
+	if store then
+		for attempt = 1, 3 do
+			local ok, result = pcall(function()
+				return store:GetAsync("u_" .. player.UserId)
+			end)
+			if ok then
+				data, loadedOk = result, true
+				break
+			end
+			task.wait(attempt)
+		end
+	end
+	if not loadedOk and not warned then
+		warned = true
+		warn("[TP Egg] Saving is OFF (Studio without API access?). Game Settings > Security > Enable Studio Access to API Services.")
+	end
+	if not player.Parent then
+		return
+	end
+	profiles[player] = normalize(data)
+	canSave[player] = loadedOk
+	PlayerData.Send(player)
+end
+
+function PlayerData.Get(player)
+	return profiles[player]
+end
+
+function PlayerData.Save(player)
+	return save(player)
+end
+
+function PlayerData.SaveAndRelease(player)
+	save(player)
+	profiles[player] = nil
+	canSave[player] = nil
+end
+
+function PlayerData.SaveAll()
+	local pending = 0
+	for player in profiles do
+		pending += 1
+		task.spawn(function()
+			save(player)
+			pending -= 1
+		end)
+	end
+	local started = os.clock()
+	while pending > 0 and os.clock() - started < 25 do
+		task.wait(0.1)
+	end
+end
+
+-- What the player's own screen shows
+function PlayerData.Send(player)
+	local data = profiles[player]
+	if not data then
+		return
+	end
+	local levels, costs = {}, {}
+	for _, upgrade in Config.Upgrades do
+		levels[upgrade.Id] = data[upgrade.Id]
+		costs[upgrade.Id] = data[upgrade.Id] < upgrade.Max and Config.UpgradeCost(upgrade.Id, data[upgrade.Id]) or nil
+	end
+	Remotes.Profile:FireClient(player, {
+		Sheets = data.Sheets,
+		Levels = levels,
+		Costs = costs, -- (nil = maxed)
+		Best = data.Best,
+		Launches = data.Launches,
+		Eggs = data.Eggs,
+	})
+	-- the leaderboard (Tab / the player list)
+	local stats = player:FindFirstChild("leaderstats")
+	if not stats then
+		stats = Instance.new("Folder")
+		stats.Name = "leaderstats"
+		for _, name in { "Best", "Sheets" } do
+			local value = Instance.new("IntValue")
+			value.Name = name
+			value.Parent = stats
+		end
+		stats.Parent = player
+	end
+	stats.Best.Value = math.floor(data.Best)
+	stats.Sheets.Value = data.Sheets
+end
+
+return PlayerData
