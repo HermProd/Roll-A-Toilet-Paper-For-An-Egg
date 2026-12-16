@@ -15,7 +15,7 @@ default.project.json            <- tells Rojo where everything goes in Studio
 src/server/Leaderstats.server.lua  <- leaderboard + saving
 src/tool/RollScript.server.lua     <- click the toilet paper to earn Rolls
 src/egg/EggScript.server.lua       <- pay Rolls, hatch a pet
-src/world/*.model.json             <- things in the world (Workspace > World): the blue Floor, the KHYE sign
+src/world/*.model.json             <- things in the world (Workspace > World): the blue Floor
 ```
 
 `default.project.json` also makes the ToiletPaper tool (with its Handle part) and the Egg part (with its ProximityPrompt), so you don't have to build those by hand.
