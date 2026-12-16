@@ -19,7 +19,13 @@ src/egg/EggScript.server.lua       <- pay Rolls, hatch a pet
 
 `default.project.json` also makes the ToiletPaper tool (with its Handle part) and the Egg part (with its ProximityPrompt), so you don't have to build those by hand.
 
-## How to run it
+## How to run it (the easy way)
+
+Every time: double-click **START HERE.bat** in this folder (it gets the newest version and starts Rojo; leave
+its window open), then in Studio click **Plugins > Rojo > Connect**. To play on Xbox/phone: **File > Publish**.
+(`rojo.exe` must be in this folder. It's not stored on GitHub.)
+
+## How to run it (by hand)
 
 1. Put these files in your GitHub repo folder on your computer.
 2. Open a terminal in that folder and run: `rojo serve`

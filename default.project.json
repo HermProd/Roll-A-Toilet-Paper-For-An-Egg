@@ -12,6 +12,7 @@
 
     "StarterPack": {
       "$className": "StarterPack",
+      "$ignoreUnknownInstances": false,
       "ToiletPaper": {
         "$className": "Tool",
         "$properties": {
