@@ -92,9 +92,8 @@ function Results.Show(result)
 	eggBox.BackgroundColor3 = zone.Color:Lerp(Color3.new(1, 1, 1), 0.7)
 	eggName.Text = result.Egg
 	eggName.TextColor3 = zone.Color
-	local nextZone = Config.Zones[(result.Zone or 1) + 1]
-	eggNote.Text = nextZone and ("Roll " .. nextZone.From .. " studs for a " .. nextZone.Egg) or "The rarest egg there is!"
-	sheetsText.Text = "+" .. UI.Short(result.Sheets) .. " Sheets"
+	eggNote.Text = "Hatch it in MY EGGS for a pet!"
+	sheetsText.Text = "+" .. UI.Short(result.Sheets) .. " Sheets" .. ((result.PetBoost or 1) > 1.001 and string.format("  (pets x%.1f)", result.PetBoost) or "")
 	UI.PopIn(panel)
 	UI.Sound("Egg", result.NewRecord and 1.1 or 1)
 	if result.NewRecord then

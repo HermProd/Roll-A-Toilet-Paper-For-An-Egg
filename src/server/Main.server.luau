@@ -7,6 +7,7 @@ local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Map = require(script.Parent.Map)
 local Launch = require(script.Parent.Launch)
+local Pets = require(script.Parent.Pets)
 
 -- Clean up things from the old test version that may still be saved in the place
 for _, name in { "Egg", "World", "NameSign", "Floor" } do
@@ -54,6 +55,25 @@ actions.Upgrade = function(player, id)
 	return { Ok = true, Level = data[upgrade.Id] }
 end
 
+actions.Hatch = function(player, egg, count)
+	return Pets.Hatch(player, egg, count)
+end
+actions.Equip = function(player, id)
+	return Pets.Equip(player, id)
+end
+actions.Unequip = function(player, id)
+	return Pets.Unequip(player, id)
+end
+actions.EquipBest = function(player)
+	return Pets.EquipBest(player)
+end
+actions.Favorite = function(player, id)
+	return Pets.Favorite(player, id)
+end
+actions.Delete = function(player, id)
+	return Pets.Delete(player, id)
+end
+
 Remotes.Request.OnServerInvoke = function(player, action, ...)
 	if type(action) ~= "string" or not actions[action] then
 		return { Ok = false }
@@ -74,6 +94,7 @@ end
 -- ===== Players joining and leaving =====
 local function onJoin(player)
 	PlayerData.Load(player)
+	Pets.Refresh(player)
 end
 Players.PlayerAdded:Connect(onJoin)
 for _, player in Players:GetPlayers() do

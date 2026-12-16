@@ -28,6 +28,11 @@ local function newData()
 		TotalDistance = 0,
 		Perfects = 0,
 		Eggs = {}, -- [egg name] = how many
+		Pets = {}, -- { { Id, Name, Fav } }
+		Equipped = {}, -- pet Ids
+		NextPetId = 0,
+		Hatched = 0,
+		Index = {}, -- [pet name] = true once you've hatched one
 	}
 end
 
@@ -47,6 +52,23 @@ local function normalize(data)
 			data.Eggs[name] = nil
 		end
 	end
+	-- pets: drop anything broken or no longer in the game, make sure Ids are unique
+	local pets, ids = {}, {}
+	for _, pet in data.Pets do
+		if type(pet) == "table" and type(pet.Id) == "number" and type(pet.Name) == "string" and Config.Pet(pet.Name) and not ids[pet.Id] then
+			ids[pet.Id] = true
+			table.insert(pets, { Id = pet.Id, Name = pet.Name, Fav = pet.Fav == true })
+			data.NextPetId = math.max(data.NextPetId, pet.Id)
+		end
+	end
+	data.Pets = pets
+	local equipped = {}
+	for _, id in data.Equipped do
+		if ids[id] and not table.find(equipped, id) and #equipped < Config.PetSlots then
+			table.insert(equipped, id)
+		end
+	end
+	data.Equipped = equipped
 	data.Sheets = math.max(0, math.floor(data.Sheets))
 	for _, upgrade in Config.Upgrades do
 		data[upgrade.Id] = math.clamp(math.floor(tonumber(data[upgrade.Id]) or 1), 1, upgrade.Max)
@@ -125,6 +147,18 @@ function PlayerData.SaveAll()
 	end
 end
 
+function PlayerData.PetMultiplier(data)
+	local names = {}
+	for _, id in data.Equipped do
+		for _, pet in data.Pets do
+			if pet.Id == id then
+				table.insert(names, pet.Name)
+			end
+		end
+	end
+	return Config.PetMultiplier(names)
+end
+
 -- What the player's own screen shows
 function PlayerData.Send(player)
 	local data = profiles[player]
@@ -143,6 +177,10 @@ function PlayerData.Send(player)
 		Best = data.Best,
 		Launches = data.Launches,
 		Eggs = data.Eggs,
+		Pets = data.Pets,
+		Equipped = data.Equipped,
+		PetMultiplier = PlayerData.PetMultiplier(data),
+		Index = data.Index,
 	})
 	-- the leaderboard (Tab / the player list)
 	local stats = player:FindFirstChild("leaderstats")

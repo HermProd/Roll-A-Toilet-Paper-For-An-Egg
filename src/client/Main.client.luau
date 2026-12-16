@@ -5,8 +5,16 @@ local Meter = require(script.Parent.Meter)
 local Rolls = require(script.Parent.Rolls)
 local Results = require(script.Parent.Results)
 local Menus = require(script.Parent.Menus)
+local Hatch = require(script.Parent.Hatch)
+require(script.Parent.PetsWorld)
 
 Menus.Toast = Hud.Toast
+Hatch.Toast = Hud.Toast
+Menus.Hatch = function(eggName, count)
+	if not Hatch.Start(eggName, count) then
+		Menus.Open("Eggs") -- (couldn't hatch: back to the eggs)
+	end
+end
 
 -- The meter starting/stopping moves the camera behind your pad
 Meter.OnCharge = function(info)

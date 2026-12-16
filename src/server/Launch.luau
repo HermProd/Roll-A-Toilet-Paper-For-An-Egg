@@ -127,7 +127,8 @@ local function award(player, a, run, grade)
 	end
 	local distance = math.floor(run.Distance * 10) / 10
 	local zoneIndex, zone = Config.ZoneAt(distance)
-	local sheets = math.floor(distance * Config.SheetsPerStud) + (Config.GradeBonus[grade.Name] or 0)
+	local petBoost = PlayerData.PetMultiplier(data)
+	local sheets = math.floor((distance * Config.SheetsPerStud + (Config.GradeBonus[grade.Name] or 0)) * petBoost)
 	local newRecord = distance > data.Best
 	data.Sheets += sheets
 	data.Launches += 1
@@ -148,6 +149,7 @@ local function award(player, a, run, grade)
 		Egg = zone.Egg,
 		Zone = zoneIndex,
 		Sheets = sheets,
+		PetBoost = petBoost,
 	})
 end
 
