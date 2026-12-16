@@ -1,0 +1,53 @@
+{
+  "name": "toilet-paper-egg-game",
+  "tree": {
+    "$className": "DataModel",
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Leaderstats": {
+        "$path": "src/server/Leaderstats.server.lua"
+      }
+    },
+
+    "StarterPack": {
+      "$className": "StarterPack",
+      "ToiletPaper": {
+        "$className": "Tool",
+        "$properties": {
+          "ToolTip": "Click to roll!"
+        },
+        "Handle": {
+          "$className": "Part",
+          "$properties": {
+            "Size": [1, 1.2, 1],
+            "Color": [1, 1, 1],
+            "CanCollide": false
+          }
+        },
+        "RollScript": {
+          "$path": "src/tool/RollScript.server.lua"
+        }
+      }
+    },
+
+    "Workspace": {
+      "$className": "Workspace",
+      "Egg": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [4, 5, 4],
+          "Position": [0, 2.5, 15],
+          "Color": [1, 0.95, 0.75]
+        },
+        "ProximityPrompt": {
+          "$className": "ProximityPrompt"
+        },
+        "EggScript": {
+          "$path": "src/egg/EggScript.server.lua"
+        }
+      }
+    }
+  }
+}
