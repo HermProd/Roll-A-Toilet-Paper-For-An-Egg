@@ -33,16 +33,18 @@
           "Name": "Label",
           "ClassName": "TextLabel",
           "Properties": {
-            "Size": [
-              [
-                1,
-                0
-              ],
-              [
-                1,
-                0
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ]
-            ],
+            },
             "BackgroundTransparency": 1,
             "Text": "KHYE",
             "TextScaled": true,
@@ -70,16 +72,18 @@
           "Name": "Label",
           "ClassName": "TextLabel",
           "Properties": {
-            "Size": [
-              [
-                1,
-                0
-              ],
-              [
-                1,
-                0
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ]
-            ],
+            },
             "BackgroundTransparency": 1,
             "Text": "KHYE",
             "TextScaled": true,
