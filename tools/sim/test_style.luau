@@ -34,10 +34,12 @@ check(countNamed(map, "NoticeBoard") == 1 and countNamed(map, "MillBlade") == 4,
 check(countNamed(map, "CrownBase") >= 3, "crowns on the title gate, last egg gate and the end")
 
 -- ===== UI =====
-check(find("Icon", find("PetsButton")).Text == "🐾" and find("Label", find("PetsButton")).Text == "Pets", "wide icon buttons on the left")
+check(find("Icon", find("PetsButton")).Text == "🐾" and find("Label", find("PetsButton")).Text == "Pets", "icon tiles on the left")
 check(find("ShopButton", find("LeftButtons")) ~= nil and find("DailyButton", find("LeftButtons")) ~= nil, "Shop and Rewards on the left")
 check(find("Gloss", find("RebirthButton")) ~= nil, "buttons are glossy")
-check(find("Title", find("Best")).Text:find("Toilet Paper") ~= nil and find("Text", find("Best")).Text:find("BEST") ~= nil, "title banner with best distance")
+check(find("Text", find("Best")).Text:find("Best") ~= nil, "small best-distance pill at the top")
+check(find("Tiles") ~= nil and find("PetsButton", find("Tiles")) ~= nil and find("RebirthButton", find("Tiles")) ~= nil and find("Percent") ~= nil, "square tiles with a rebirth percent")
+check(find("QuickStrength") ~= nil and find("Bar", find("Bottom")) ~= nil, "bottom progress bar and quick-buy buttons")
 check(find("LaunchButton").Visible ~= false, "big LAUNCH button")
 local lighting = game:GetService("Lighting")
 check(lighting:FindFirstChild("TPColor") ~= nil, "cartoon color correction")
@@ -68,6 +70,16 @@ find("Continue").Activated:Fire()
 SIM.advance(0.5)
 check(UI.HudHidden == false, "buttons come back after the results")
 check(find("Shine", find("LaunchButton")) ~= nil and find("Badge") ~= nil, "shine sweeps and the Rewards badge")
+local PD = SIM.req(game:GetService("ServerScriptService").Server.PlayerData)
+local d = PD.Get(p1)
+d.Sheets = 1000000
+PD.Send(p1)
+SIM.advance(0.3)
+local before = d.Strength
+find("QuickStrength").Activated:Fire()
+SIM.advance(0.3)
+check(d.Strength == before + 1, "quick-buy Strength works")
+check(find("Right", find("Bottom")).Text:find("/") ~= nil, "rebirth bar shows Sheets / cost: " .. find("Right", find("Bottom")).Text)
 local Cfg = SIM.req(game:GetService("ReplicatedStorage").Shared.Config)
 Cfg.UIImages.Crown = 5
 local ic = UI.Icon({ Name = "T" }, "x", "Crown")

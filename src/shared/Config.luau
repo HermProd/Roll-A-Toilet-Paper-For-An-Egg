@@ -278,7 +278,7 @@ local Config = {
 	-- number here. While a number is 0 the game shows an emoji instead.
 	UIImages = {
 		Pets = 0, Eggs = 0, Upgrades = 0, Paper = 0, Index = 0, Shop = 0, Rewards = 0, Achievements = 0,
-		Rebirth = 0, Worlds = 0, Auto = 0, Settings = 0, Launch = 0, Luck = 0, Sheets = 0, Crown = 0, Logo = 0,
+		Rebirth = 0, Worlds = 0, Auto = 0, Settings = 0, Launch = 0, Luck = 0, Sheets = 0, Crown = 0,
 	},
 
 	GamePasses = {

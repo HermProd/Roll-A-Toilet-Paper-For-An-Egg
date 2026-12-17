@@ -277,7 +277,7 @@ Menus.SideButton("Goals", "Achievements", C.Blue, "!")
 local topRow = UI.Make("Frame", {
 	Name = "TopRight",
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -196, 0, 16),
+	Position = UDim2.new(1, -16, 0, 16),
 	Size = UDim2.fromOffset(260, 56),
 	BackgroundTransparency = 1,
 	Parent = UI.Root,
@@ -291,7 +291,7 @@ UI.Hideable(topRow, "Right")
 
 -- a bouncing "!" on Rewards when today's reward is ready
 local dailyButton = Menus.Panels.Daily and UI.Root:FindFirstChild("DailyButton", true)
-local badge = UI.Label({ Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -22, 0.5, 0), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 0, BackgroundColor3 = C.Red, Text = "!", TextColor3 = C.White, Visible = false, ZIndex = 10, Parent = dailyButton })
+local badge = UI.Label({ Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 0, BackgroundColor3 = C.Red, Text = "!", TextColor3 = C.White, Visible = false, ZIndex = 10, Parent = dailyButton })
 UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = badge })
 UI.Stroke(badge, 2)
 UI.Wiggle(badge, 15, 6)

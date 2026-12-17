@@ -111,13 +111,16 @@ with the **Smart Auto** game pass.
   floats up when you earn them.
 - **Clean screen while rolling:** all buttons slide off the screen during your roll and come back after. Only the
   distance, the paper bar and the next egg show. No name tag on your own roll and no big zone text.
+- **Compact tile menu:** a red Shop button on top, then a 2-column grid of small colored tiles (Pets, Eggs,
+  Upgrades, Paper, Rebirth with a % badge, Worlds, Rewards, Goals, Index, Auto). Rebirths and Sheets show as small
+  lines under it, Best is a small pill at the top, and a Rebirth progress bar with quick-buy buttons
+  (+Strength, +Endurance, next Paper) sits at the bottom middle.
 - **Lighting:** brighter colors (color correction, soft bloom, light haze) in every world.
 
 ## UI pictures (art/ui)
 
-17 icons (Pets, Eggs, Upgrades, Paper, Index, Shop, Rewards, Achievements, Rebirth, Worlds, Auto, Settings,
-Launch, Luck, Sheets, Crown), the title Logo, and glossy button/panel frames. `art/Mockup.png` shows how they look
-together. To use them in the game:
+16 icons (Pets, Eggs, Upgrades, Paper, Index, Shop, Rewards, Achievements, Rebirth, Worlds, Auto, Settings,
+Launch, Luck, Sheets, Crown). `art/Mockup.png` shows the compact tile layout they go in. To use them in the game:
 
 1. In Studio: **View > Asset Manager > Bulk Import**, pick the PNGs in `art/ui`.
 2. Right-click each one > **Copy Asset ID**, and send the numbers to Claude (or put them in `Config.UIImages`).

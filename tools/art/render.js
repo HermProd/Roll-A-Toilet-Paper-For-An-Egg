@@ -41,51 +41,54 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" 
   };
   const icons = fs.readdirSync(svgDir).filter(f => f.endsWith('.svg')).map(f => f.replace('.svg', ''));
   for (const name of icons) await shot(fs.readFileSync(path.join(svgDir, name + '.svg'), 'utf8'), `Icon_${name}.png`);
-  await shot(LOGO, 'Logo.png');
-  await shot(frame(256, 96, '#7cc2ff', '#2a78e6', 30), 'Button_Blue.png');
-  await shot(frame(256, 96, '#ff7b7b', '#d8242e', 30), 'Button_Red.png');
-  await shot(frame(256, 96, '#8ff07a', '#2fa83a', 30), 'Button_Green.png');
-  await shot(frame(256, 96, '#ffe37a', '#ffa800', 30), 'Button_Gold.png');
-  await shot(frame(256, 256, '#ffffff', '#efe9dc', 36), 'Panel.png');
-  await shot(frame(256, 128, '#2f5fa8', '#183a72', 30, O), 'Banner.png');
-
-  // ===== the mockup: a game screen using these images =====
+  // ===== the mockup: the new compact tile layout =====
   const img = f => `data:image/png;base64,${fs.readFileSync(path.join(outDir, f)).toString('base64')}`;
-  const side = [['Pets', 'Pets'], ['Eggs', 'Eggs'], ['Upgrades', 'Upgrades'], ['Paper', 'Paper'], ['Index', 'Index'], ['Shop', 'Shop'], ['Rewards', 'Rewards'], ['Achievements', 'Achievements']];
-  const pill = (bg, icon, text, w, h, fs) => `<div class="pill" style="width:${w}px;height:${h}px;background-image:url(${img(bg)})">
-     <img src="${img('Icon_' + icon + '.png')}" style="height:${h * 0.95}px"><span style="font-size:${fs}px">${text}</span></div>`;
+  const tiles = [['Pets','Pets','#ffb928'],['Eggs','Eggs','#aa5af0'],['Upgrades','Upgrades','#3cc85a'],['Paper','Paper','#3c96ff'],
+    ['Rebirth','Rebirth','#f05078'],['Worlds','Worlds','#28bec8'],['Rewards','Rewards','#ff823c'],['Achievements','Goals','#7864ff'],
+    ['Index','Index','#e6aa1e'],['Auto','Auto','#6e788c']];
+  const tile = (icon, text, color, extra='') => `<div class="tile" style="background:linear-gradient(${color},${color}cc)">
+     <img src="${img('Icon_' + icon + '.png')}"><span>${text}</span>${extra}</div>`;
   const html = `<style>${FONT_CSS}
   body{width:1280px;height:720px;position:relative;overflow:hidden;
     background:linear-gradient(#7fd0ff 0%,#bfe9ff 38%,#8fdc6a 38.2%,#5fbf45 100%);}
   .checker{position:absolute;left:0;right:0;top:274px;bottom:0;
     background:conic-gradient(#78cf55 25%,#62bb45 0 50%,#78cf55 0 75%,#62bb45 0) 0 0/120px 60px;
     transform:perspective(500px) rotateX(55deg);transform-origin:top;opacity:.95}
-  .pill{position:relative;display:flex;align-items:center;gap:8px;background-size:100% 100%;padding-left:6px;box-sizing:border-box}
-  .pill span{color:#fff;-webkit-text-stroke:6px ${O};paint-order:stroke fill}
-  .txt{position:absolute;color:#fff;-webkit-text-stroke:7px ${O};paint-order:stroke fill}
+  .txt{position:absolute;color:#fff;-webkit-text-stroke:5px ${O};paint-order:stroke fill}
+  .grid{position:absolute;left:16px;top:112px;display:grid;grid-template-columns:62px 62px;gap:6px}
+  .tile{position:relative;width:62px;height:62px;border-radius:12px;border:3px solid ${O};box-sizing:border-box;overflow:hidden;
+     box-shadow:inset 0 14px 0 rgba(255,255,255,.25)}
+  .tile img{position:absolute;left:8px;top:1px;width:42px;height:42px;object-fit:contain}
+  .tile span{position:absolute;left:0;right:0;bottom:1px;text-align:center;color:#fff;font-size:13px;-webkit-text-stroke:3px ${O};paint-order:stroke fill}
+  .shop{position:absolute;left:16px;top:64px;width:130px;height:42px;border-radius:12px;border:3px solid ${O};box-sizing:border-box;
+     background:linear-gradient(#ff5a64,#d8242e);box-shadow:inset 0 12px 0 rgba(255,255,255,.25);display:flex;align-items:center;gap:6px;padding-left:6px}
+  .shop img{width:36px} .shop span{color:#fff;font-size:22px;-webkit-text-stroke:4px ${O};paint-order:stroke fill}
+  .qb{display:flex;align-items:center;gap:2px;width:142px;height:34px;border-radius:10px;border:3px solid ${O};box-sizing:border-box;
+     box-shadow:inset 0 9px 0 rgba(255,255,255,.25);color:#fff;font-size:14px;-webkit-text-stroke:3px ${O};paint-order:stroke fill;padding-left:4px}
   </style>
   <div class="checker"></div>
-  <img src="${img('Banner.png')}" style="position:absolute;left:380px;top:8px;width:520px;height:110px">
-  <img src="${img('Logo.png')}" style="position:absolute;left:430px;top:2px;width:300px">
-  <img src="${img('Icon_Launch.png')}" style="position:absolute;left:390px;top:20px;width:64px;display:none">
-  <div class="txt" style="left:735px;top:30px;font-size:24px;color:#ffe377">BEST</div>
-  <div class="txt" style="left:735px;top:60px;font-size:26px">1,250</div>
-  <div class="pill" style="position:absolute;left:16px;top:64px;width:230px;height:66px;background-image:url(${img('Banner.png')})"><img src="${img('Icon_Sheets.png')}" style="height:60px"><span style="font-size:34px">12.5K</span></div>
-  ${side.map((s, i) => `<div style="position:absolute;left:16px;top:${150 + i * 60}px">${pill('Button_Blue.png', s[0], s[1], 230, 56, s[1].length > 9 ? 22 : 27)}</div>`).join('')}
-  <div style="position:absolute;right:16px;top:16px">${pill('Button_Red.png', 'Rebirth', 'Rebirth', 200, 58, 28)}</div>
-  <div style="position:absolute;right:16px;top:82px">${pill('Button_Blue.png', 'Worlds', 'Worlds', 200, 52, 26)}</div>
-  <div style="position:absolute;right:16px;top:142px">${pill('Button_Green.png', 'Auto', 'Auto', 200, 52, 26)}</div>
-  <img src="${img('Icon_Settings.png')}" style="position:absolute;right:228px;top:18px;width:54px">
-  <div style="position:absolute;left:340px;top:560px;width:600px;height:56px;border-radius:30px;border:6px solid #fff;outline:3px solid ${O};
-     background:linear-gradient(90deg,#ff3232,#ff961e 18%,#ffe628 32%,#46dc50 44%,#28e6dc 50%,#46dc50 56%,#ffe628 68%,#ff961e 82%,#ff3232)"></div>
-  <div class="txt" style="left:690px;top:520px;font-size:44px">▼</div>
-  <div class="txt" style="left:540px;top:625px;font-size:40px">Power: 100%</div>
-  <div style="position:absolute;right:24px;bottom:24px">${pill('Button_Red.png', 'Launch', 'Launch!', 260, 90, 44)}</div>
-  <img src="${img('Icon_Luck.png')}" style="position:absolute;left:16px;bottom:16px;width:72px">
-  <div class="txt" style="left:94px;bottom:46px;font-size:28px">2x Luck</div>
-  <div class="txt" style="left:110px;bottom:14px;font-size:28px">14:32</div>
-  <img src="${img('Icon_Crown.png')}" style="position:absolute;left:600px;top:170px;width:90px">
-  <img src="${img('Icon_Eggs.png')}" style="position:absolute;left:585px;top:240px;width:120px">
+  <div style="position:absolute;left:490px;top:8px;width:300px;height:34px;border-radius:16px;background:rgba(20,30,50,.75);border:2px solid ${O};display:flex;align-items:center;gap:6px;padding-left:8px;box-sizing:border-box">
+    <img src="${img('Icon_Crown.png')}" style="width:28px"><span style="color:#8cff8c;font-size:19px;-webkit-text-stroke:3px ${O};paint-order:stroke fill">Best: 1,250 studs</span></div>
+  <div class="shop"><img src="${img('Icon_Shop.png')}"><span>Shop</span></div>
+  <div class="grid">${tiles.map(t => tile(t[0], t[1], t[2], t[0]==='Rebirth' ? '<b class="txt" style="right:3px;top:0;font-size:12px;-webkit-text-stroke:3px '+O+'">76%</b>' : t[0]==='Rewards' ? '<b style="position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:9px;background:#f05050;border:2px solid '+O+';color:#fff;font-size:12px;text-align:center;line-height:18px">!</b>' : '')).join('')}</div>
+  <img src="${img('Icon_Rebirth.png')}" style="position:absolute;left:14px;top:458px;width:26px">
+  <div class="txt" style="left:44px;top:458px;font-size:20px;color:#ff5a6e">3 Rebirths</div>
+  <img src="${img('Icon_Sheets.png')}" style="position:absolute;left:12px;top:486px;width:34px">
+  <div class="txt" style="left:50px;top:484px;font-size:30px;color:#ffd73c">20.8M</div>
+  <div class="txt" style="left:16px;top:524px;font-size:16px;color:#78ff8c">x12.5 Sheets</div>
+  <img src="${img('Icon_Settings.png')}" style="position:absolute;right:16px;top:14px;width:52px">
+  <div class="txt" style="left:420px;top:612px;width:440px;text-align:center;font-size:18px">x12.5 Sheets per roll</div>
+  <div style="position:absolute;left:420px;top:636px;width:440px;height:28px;border-radius:8px;background:#ebebf0;border:3px solid ${O};box-sizing:border-box;overflow:hidden">
+    <div style="width:76%;height:100%;background:linear-gradient(#7cb8ff,#2a78e6)"></div>
+    <div class="txt" style="left:8px;top:1px;font-size:17px">Rebirth 4</div><div class="txt" style="right:8px;top:1px;font-size:17px">19K / 25K</div></div>
+  <div style="position:absolute;left:420px;top:670px;width:440px;display:flex;gap:6px;justify-content:center">
+    <div class="qb" style="background:#ff961e">⚡ +Strength 1.2K</div><div class="qb" style="background:#ff961e">⚡ +Endurance 900</div><div class="qb" style="background:#aa50f0">⚡ Rainbow 25K</div></div>
+  <div style="position:absolute;right:24px;bottom:24px;width:200px;height:70px;border-radius:14px;border:3px solid ${O};box-sizing:border-box;background:linear-gradient(#ff6b6b,#d8242e);box-shadow:inset 0 18px 0 rgba(255,255,255,.25);display:flex;align-items:center;gap:6px;padding-left:6px">
+    <img src="${img('Icon_Launch.png')}" style="width:58px"><span style="color:#fff;font-size:34px;-webkit-text-stroke:5px ${O};paint-order:stroke fill">Launch!</span></div>
+  <img src="${img('Icon_Luck.png')}" style="position:absolute;left:16px;bottom:16px;width:56px">
+  <div class="txt" style="left:76px;bottom:38px;font-size:20px">2x Luck</div><div class="txt" style="left:84px;bottom:14px;font-size:20px">14:32</div>
+  <img src="${img('Icon_Crown.png')}" style="position:absolute;left:600px;top:200px;width:80px">
+  <img src="${img('Icon_Eggs.png')}" style="position:absolute;left:585px;top:262px;width:110px">
   `;
   const mock = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   await mock.setContent(html);

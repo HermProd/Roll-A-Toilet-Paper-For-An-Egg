@@ -20,7 +20,7 @@ local WIDTH, HEIGHT = 560, 54
 local holder = UI.Make("Frame", {
 	Name = "Meter",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -110),
+	Position = UDim2.new(0.5, 0, 1, -120),
 	Size = UDim2.fromOffset(WIDTH, HEIGHT + 130),
 	BackgroundTransparency = 1,
 	Visible = false,
@@ -152,7 +152,7 @@ local launchButton = UI.IconButton({
 	AnchorPoint = Vector2.new(1, 1),
 	-- (on phones, sit above the jump button)
 	Position = UI.IsTouch() and UDim2.new(1, -24, 1, -190) or UDim2.new(1, -24, 1, -24),
-	Size = UDim2.fromOffset(250, 84),
+	Size = UDim2.fromOffset(200, 70),
 	Color = Color3.fromRGB(235, 45, 55),
 	ZIndex = 45,
 	Parent = UI.Root,

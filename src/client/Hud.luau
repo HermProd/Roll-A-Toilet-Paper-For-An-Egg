@@ -9,53 +9,33 @@ local Net = require(script.Parent.Net)
 local C = UI.Colors
 local Hud = {}
 
--- ===== Sheets (top left) =====
-local NAVY = Color3.fromRGB(25, 50, 95)
-local sheetsPanel = UI.Panel({
+-- ===== Stats under the left tiles: rebirths, then Sheets (big gold number) =====
+local sheetsPanel = UI.Make("Frame", {
 	Name = "Sheets",
-	-- (below Roblox's own menu buttons in the corner)
-	Position = UDim2.fromOffset(16, 64),
-	Size = UDim2.fromOffset(230, 64),
-	BackgroundColor3 = NAVY,
-	BackgroundTransparency = 0.1,
+	Position = UDim2.fromOffset(14, 458),
+	Size = UDim2.fromOffset(200, 64),
+	BackgroundTransparency = 1,
 	Parent = UI.Root,
 })
--- a little stack of toilet paper sheets as the icon
-for i = 0, 2 do
-	local sheet = UI.Make("Frame", {
-		Name = "SheetIcon",
-		Position = UDim2.fromOffset(12 + i * 4, 10 + i * 4),
-		Size = UDim2.fromOffset(30, 36),
-		BackgroundColor3 = i == 2 and C.White or Color3.fromRGB(225, 232, 245),
-		Rotation = -8 + i * 6,
-		Parent = sheetsPanel,
-	})
-	UI.Corner(sheet, 4)
-	UI.Stroke(sheet, 2)
-end
+local rebirthIcon = UI.Icon({ Name = "RebirthIcon", Size = UDim2.fromOffset(26, 26), Parent = sheetsPanel }, "🔄")
+local rebirthText = UI.Label({ Name = "Rebirths", Position = UDim2.fromOffset(30, 0), Size = UDim2.fromOffset(160, 26), Text = "0", TextColor3 = Color3.fromRGB(255, 90, 110), TextXAlignment = Enum.TextXAlignment.Left, Parent = sheetsPanel })
+UI.TextStroke(rebirthText, 2)
+UI.Wiggle(UI.Icon({ Name = "SheetIcon", Position = UDim2.fromOffset(0, 28), Size = UDim2.fromOffset(32, 34), Parent = sheetsPanel }, "🧻", "Sheets"), 8, 2)
 local sheetsText = UI.Label({
 	Name = "Amount",
-	Position = UDim2.fromOffset(60, 6),
-	Size = UDim2.new(1, -70, 0, 34),
+	Position = UDim2.fromOffset(34, 28),
+	Size = UDim2.fromOffset(170, 34),
 	Text = "0",
-	TextColor3 = C.White,
+	TextColor3 = Color3.fromRGB(255, 215, 60),
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = sheetsPanel,
 })
-UI.TextStroke(sheetsText, 2)
-UI.Label({
-	Name = "Caption",
-	Position = UDim2.fromOffset(60, 38),
-	Size = UDim2.new(1, -70, 0, 18),
-	Text = "SHEETS",
-	TextColor3 = Color3.fromRGB(170, 200, 255),
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = sheetsPanel,
-})
+UI.TextStroke(sheetsText, 3)
+local _ = rebirthIcon
 
 local multText = UI.Label({
 	Name = "Multiplier",
-	Position = UDim2.fromOffset(20, 132),
+	Position = UDim2.fromOffset(16, 524),
 	Size = UDim2.fromOffset(220, 22),
 	Text = "",
 	TextColor3 = Color3.fromRGB(120, 255, 140),
@@ -64,37 +44,27 @@ local multText = UI.Label({
 })
 UI.TextStroke(multText, 2)
 
--- ===== Title banner (top middle): the game name + your best distance =====
+-- ===== Small pill at the top middle: your best distance =====
 local bestPanel = UI.Panel({
 	Name = "Best",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 10),
-	Size = UDim2.fromOffset(500, 84),
-	BackgroundColor3 = NAVY,
-	BackgroundTransparency = 0.1,
+	Position = UDim2.new(0.5, 0, 0, 8),
+	Size = UDim2.fromOffset(300, 34),
+	BackgroundColor3 = Color3.fromRGB(20, 30, 50),
+	BackgroundTransparency = 0.25,
 	Parent = UI.Root,
 })
-UI.Wiggle(UI.Icon({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Parent = bestPanel }, "🧻", "Launch"), 12, 1.6)
-local bannerTitle = UI.Label({
-	Name = "Title",
-	Position = UDim2.fromOffset(88, 6),
-	Size = UDim2.new(1, -100, 0, 40),
-	Text = "Roll a Toilet Paper for an Egg!",
-	TextColor3 = C.White,
-	Parent = bestPanel,
-})
-UI.TextStroke(bannerTitle, 3)
-local logo = UI.ImageId("Logo")
-if logo then -- the uploaded title logo replaces the text
-	bannerTitle.Text = ""
-	UI.Make("ImageLabel", { Name = "Logo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = logo, ScaleType = Enum.ScaleType.Fit, Parent = bannerTitle })
+local pillStroke = bestPanel:FindFirstChildOfClass("UIStroke")
+if pillStroke then
+	pillStroke.Thickness = 2
 end
+UI.Wiggle(UI.Icon({ Name = "Icon", Position = UDim2.fromOffset(8, 3), Size = UDim2.fromOffset(28, 28), Parent = bestPanel }, "🏆", "Crown"), 10, 2)
 local bestText = UI.Label({
 	Name = "Text",
-	Position = UDim2.fromOffset(88, 48),
-	Size = UDim2.new(1, -100, 0, 28),
-	Text = "BEST: 0 studs",
-	TextColor3 = Color3.fromRGB(255, 235, 120),
+	Position = UDim2.fromOffset(40, 5),
+	Size = UDim2.new(1, -50, 1, -10),
+	Text = "Best: 0 studs",
+	TextColor3 = Color3.fromRGB(140, 255, 140),
 	Parent = bestPanel,
 })
 UI.TextStroke(bestText, 2)
@@ -224,14 +194,15 @@ local function showProfile(profile)
 			sheetsText.Text = UI.Short(target)
 		end)
 		UI.PopIn(sheetsPanel)
-		UI.FloatText("+" .. UI.Short(target - from), UDim2.fromOffset(200, 150), Color3.fromRGB(140, 255, 150))
+		UI.FloatText("+" .. UI.Short(target - from), UDim2.fromOffset(150, 470), Color3.fromRGB(140, 255, 150))
 	else
 		sheetsText.Text = UI.Short(target)
 	end
 	shownSheets = target
 	local w = profile.World or 1
 	local best = w == 1 and (profile.Best or 0) or (profile.Bests and profile.Bests[tostring(w)] or 0)
-	bestText.Text = (w == 1 and "BEST: " or string.upper(Config.Worlds[w].Name) .. " BEST: ") .. UI.Studs(best) .. " studs"
+	bestText.Text = (w == 1 and "Best: " or Config.Worlds[w].Name .. " best: ") .. UI.Studs(best) .. " studs"
+	rebirthText.Text = UI.Short(profile.Rebirths or 0) .. ((profile.Rebirths or 0) == 1 and " Rebirth" or " Rebirths")
 	local mult = profile.Stats and profile.Stats.Sheets or 1
 	multText.Text = mult > 1.001 and ("x" .. (mult < 100 and string.format("%.1f", mult) or UI.Short(mult)) .. " Sheets") or ""
 end
@@ -295,6 +266,99 @@ end
 UI.Hideable(sheetsPanel, "Left")
 UI.Hideable(multText, "Left")
 UI.Hideable(bestPanel, "Up")
+
+-- ===== Bottom middle: rebirth progress bar + quick-buy buttons =====
+local bottom = UI.Make("Frame", {
+	Name = "Bottom",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -10),
+	Size = UDim2.fromOffset(440, 96),
+	BackgroundTransparency = 1,
+	Parent = UI.Root,
+})
+local powerText = UI.Label({ Name = "SheetsRate", Size = UDim2.new(1, 0, 0, 22), Text = "", TextColor3 = C.White, Parent = bottom })
+UI.TextStroke(powerText, 2)
+local barBack = UI.Make("Frame", { Name = "Bar", Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = Color3.fromRGB(235, 235, 240), Parent = bottom })
+UI.Corner(barBack, 8)
+UI.Stroke(barBack, 3)
+local barFill = UI.Make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(60, 140, 255), Parent = barBack })
+UI.Corner(barFill, 8)
+UI.Gloss(barFill)
+local barLeft = UI.Label({ Name = "Left", Position = UDim2.fromOffset(8, 3), Size = UDim2.new(0.5, -8, 1, -6), Text = "", TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = barBack })
+UI.TextStroke(barLeft, 2)
+local barRight = UI.Label({ Name = "Right", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 3), Size = UDim2.new(0.5, -8, 1, -6), Text = "", TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = barBack })
+UI.TextStroke(barRight, 2)
+local quick = UI.Make("Frame", { Name = "Quick", Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Parent = bottom })
+UI.Make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 6), Parent = quick })
+local quickButtons = {}
+local function quickButton(key, color, onClick)
+	local button, label = UI.IconButton({ Name = "Quick" .. key, Size = UDim2.fromOffset(142, 34), Color = color, Parent = quick }, "⚡", "", onClick)
+	local icon = button:FindFirstChild("Icon")
+	if icon then
+		icon.Size = UDim2.new(0, 30, 1, 4)
+	end
+	label.Position = UDim2.fromOffset(30, 0)
+	label.Size = UDim2.new(1, -32, 1, 0)
+	quickButtons[key] = { Button = button, Label = label }
+	return button
+end
+local function ask(...)
+	local result = Net.Ask(...)
+	if result.Ok then
+		UI.Sound("Upgrade")
+	elseif result.Error then
+		Hud.Toast(result.Error)
+	end
+end
+quickButton("Strength", Color3.fromRGB(255, 150, 30), function()
+	ask("Upgrade", "Strength")
+end)
+quickButton("Endurance", Color3.fromRGB(255, 150, 30), function()
+	ask("Upgrade", "Endurance")
+end)
+quickButton("Paper", Color3.fromRGB(170, 80, 240), function()
+	local data = Net.Data
+	local _, index = Config.PaperType(data and data.Paper or "Basic White")
+	local nextPaper = Config.PaperTypes[index + 1]
+	if nextPaper and not nextPaper.Secret then
+		ask("BuyPaper", nextPaper.Name)
+	end
+end)
+local function showBottom(data)
+	if not data then
+		return
+	end
+	local cost = data.RebirthCost or 1
+	barFill.Size = UDim2.fromScale(math.clamp((data.Sheets or 0) / cost, 0, 1), 1)
+	barLeft.Text = "Rebirth " .. ((data.Rebirths or 0) + 1)
+	barRight.Text = UI.Short(data.Sheets or 0) .. " / " .. UI.Short(cost)
+	local mult = data.Stats and data.Stats.Sheets or 1
+	powerText.Text = "x" .. (mult < 100 and string.format("%.1f", mult) or UI.Short(mult)) .. " Sheets per roll"
+	for key, entry in quickButtons do
+		local text, can = nil, false
+		if key == "Paper" then
+			local _, index = Config.PaperType(data.Paper or "Basic White")
+			local nextPaper = Config.PaperTypes[index + 1]
+			if nextPaper and not nextPaper.Secret and not (data.Papers and data.Papers[nextPaper.Name]) then
+				text = nextPaper.Name .. " " .. UI.Short(nextPaper.Cost)
+				can = (data.Sheets or 0) >= nextPaper.Cost
+			end
+		else
+			local c = data.Costs and data.Costs[key]
+			if c then
+				text = "+" .. key .. " " .. UI.Short(c)
+				can = (data.Sheets or 0) >= c
+			end
+		end
+		entry.Button.Visible = text ~= nil
+		entry.Label.Text = text or ""
+		entry.Button.AutoButtonColor = false
+		entry.Label.TextTransparency = can and 0 or 0.35
+	end
+end
+Net.ProfileChanged.Event:Connect(showBottom)
+showBottom(Net.Data)
+UI.Hideable(bottom, "Down")
 
 Net.Toast.OnClientEvent:Connect(Hud.Toast)
 

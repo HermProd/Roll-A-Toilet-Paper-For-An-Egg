@@ -11,15 +11,18 @@ local Menus = {}
 Menus.Toast = nil -- set by Main
 Menus.Hatch = nil -- set by Main: function(eggName, count)
 
+-- Left side: a wide Shop tile on top, then a 2-column grid of square tiles
+local TILE = 62
 local column = UI.Make("Frame", {
 	Name = "LeftButtons",
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.5, 30),
-	Size = UDim2.fromOffset(200, 480),
+	Position = UDim2.fromOffset(16, 64),
+	Size = UDim2.fromOffset(TILE * 2 + 6, 400),
 	BackgroundTransparency = 1,
 	Parent = UI.Root,
 })
 UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = column })
+local tiles = UI.Make("Frame", { Name = "Tiles", LayoutOrder = 2, Size = UDim2.fromOffset(TILE * 2 + 6, (TILE + 6) * 5), BackgroundTransparency = 1, Parent = column })
+UI.Make("UIGridLayout", { CellSize = UDim2.fromOffset(TILE, TILE), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tiles })
 
 local panels = {}
 
@@ -77,17 +80,34 @@ function Menus.Open(name)
 end
 
 local ICONS = { ["+"] = "📈", roll = "🧻", egg = "🥚", pet = "🐾", ["?"] = "📖", ["!"] = "⭐", ["7"] = "🎁", shop = "🛒" }
+-- every tile has its own color, and a fixed spot in the grid
+local TILE_COLORS = {
+	Shop = Color3.fromRGB(235, 50, 60), Pets = Color3.fromRGB(255, 185, 40), Eggs = Color3.fromRGB(170, 90, 240),
+	Upgrades = Color3.fromRGB(60, 200, 90), Paper = Color3.fromRGB(60, 150, 255), Rebirth = Color3.fromRGB(240, 80, 120),
+	Worlds = Color3.fromRGB(40, 190, 200), Daily = Color3.fromRGB(255, 130, 60), Goals = Color3.fromRGB(120, 100, 255),
+	Index = Color3.fromRGB(230, 170, 30), Auto = Color3.fromRGB(110, 120, 140),
+}
+local TILE_ORDER = { Pets = 1, Eggs = 2, Upgrades = 3, Paper = 4, Rebirth = 5, Worlds = 6, Daily = 7, Goals = 8, Index = 9, Auto = 10 }
 local function sideButton(name, text, color, icon)
-	local button = UI.IconButton({
+	local props = {
 		Name = name .. "Button",
-		Size = UDim2.fromOffset(200, 54),
-		Color = color,
-		LayoutOrder = #column:GetChildren(),
-		Parent = column,
-	}, ICONS[icon] or icon, text, function()
+		Color = TILE_COLORS[name] or color,
+		LayoutOrder = TILE_ORDER[name] or 20,
+		Parent = tiles,
+	}
+	if name == "Shop" then -- the wide one on top
+		props.Size = UDim2.fromOffset(TILE * 2 + 6, 42)
+		props.LayoutOrder = 1
+		props.Parent = column
+		local button, label = UI.IconButton(props, ICONS[icon] or icon, text, function()
+			Menus.Open(name)
+		end)
+		return button, label
+	end
+	local button, label = UI.Tile(props, ICONS[icon] or icon, text, function()
 		Menus.Open(name)
 	end)
-	return button
+	return button, label
 end
 
 -- ===== Upgrades =====
@@ -648,21 +668,15 @@ sideButton("Paper", "Paper", C.Blue, "roll")
 sideButton("Index", "Index", C.Blue, "?")
 
 -- Rebirth lives in the top right (with how many rebirths you have)
-local rebirthTop, rebirthLabel = UI.IconButton({
-	Name = "RebirthButton",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 16),
-	Size = UDim2.fromOffset(190, 56),
-	Color = C.Red,
-	Parent = UI.Root,
-}, "🔄", "Rebirth", function()
-	Menus.Open("Rebirth")
-end)
+local rebirthTop, rebirthLabel = sideButton("Rebirth", "Rebirth", C.Red, "🔄")
+-- how close you are to the next rebirth (like "76%")
+local rebirthBadge = UI.Label({ Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 1), Size = UDim2.fromOffset(34, 16), Text = "", TextColor3 = C.White, ZIndex = 5, Parent = rebirthTop })
+UI.TextStroke(rebirthBadge, 2)
 local function updateTop(data)
 	if data then
 		local ready = data.Sheets >= (data.RebirthCost or math.huge)
-		rebirthLabel.Text = (ready and "Rebirth!" or "Rebirth") .. ((data.Rebirths or 0) > 0 and (" [" .. data.Rebirths .. "]") or "")
-		rebirthTop.BackgroundColor3 = ready and C.Red or Color3.fromRGB(170, 80, 80)
+		rebirthLabel.Text = ready and "Rebirth!" or "Rebirth"
+		rebirthBadge.Text = ready and "100%" or (math.floor(math.clamp(data.Sheets / (data.RebirthCost or 1), 0, 1) * 100) .. "%")
 	end
 end
 local rebirthPulse = UI.Pulse(rebirthTop, Color3.fromRGB(255, 240, 120))
@@ -673,12 +687,16 @@ Net.ProfileChanged.Event:Connect(function(data)
 	rebirthPulse.On = data ~= nil and data.Sheets >= (data.RebirthCost or math.huge)
 end)
 updateTop(Net.Data)
-UI.Hideable(rebirthTop, "Right")
 UI.Hideable(column, "Left")
 -- the left buttons pop in one after another when you join
 task.delay(0.3, function()
 	local list = {}
 	for _, b in column:GetChildren() do
+		if b:IsA("GuiButton") then
+			table.insert(list, b)
+		end
+	end
+	for _, b in tiles:GetChildren() do
 		if b:IsA("GuiButton") then
 			table.insert(list, b)
 		end

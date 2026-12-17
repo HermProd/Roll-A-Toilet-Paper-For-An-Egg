@@ -109,7 +109,7 @@ end
 local EMOJI_IMAGE = {
 	["🐾"] = "Pets", ["🥚"] = "Eggs", ["📈"] = "Upgrades", ["🧻"] = "Paper", ["📖"] = "Index", ["🛒"] = "Shop",
 	["🎁"] = "Rewards", ["⭐"] = "Achievements", ["🍀"] = "Luck", ["⚙️"] = "Settings",
-	["🔄"] = "Rebirth", ["🌍"] = "Worlds", ["🔁"] = "Auto",
+	["🔄"] = "Rebirth", ["🌍"] = "Worlds", ["🔁"] = "Auto", ["🏆"] = "Crown",
 }
 function UI.ImageId(key)
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -132,6 +132,27 @@ function UI.Icon(props, emoji, imageKey)
 	end
 	props.Text = emoji
 	return UI.Label(props)
+end
+
+-- A square tile button (big icon, small name underneath), like the menus in popular simulators
+function UI.Tile(props, icon, text, onClick)
+	props.Text = ""
+	local button = UI.Button(props, onClick)
+	local pad = button:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad:Destroy()
+	end
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0, 12)
+	end
+	local z = (props.ZIndex or 1) + 1
+	local iconLabel = UI.Icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.new(0.78, 0, 0.66, 0), TextColor3 = C.White, ZIndex = z, Parent = button }, icon)
+	local label = UI.Label({ Name = "Label", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -4, 0.3, 0), Text = text, TextColor3 = C.White, ZIndex = z, Parent = button })
+	UI.TextStroke(label, 2)
+	UI.Wiggle(iconLabel, 7, 1.8 + math.random())
+	UI.Shine(button)
+	return button, label, iconLabel
 end
 
 -- A wide simulator-style button: big emoji icon on the left, label on the right
