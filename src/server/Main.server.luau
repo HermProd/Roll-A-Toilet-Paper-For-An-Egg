@@ -202,8 +202,14 @@ actions.Setting = function(player, key, value)
 	if not data or type(key) ~= "string" or type(value) ~= "boolean" or data.Settings[key] == nil then
 		return { Ok = false }
 	end
+	if (key == "AutoRoll" or key == "AutoHatch") and value and not PlayerData.AutoUnlocked(data) then
+		return { Ok = false, Error = "AUTO unlocks at " .. Config.Auto.Rebirths .. " rebirth!" }
+	end
 	data.Settings[key] = value
 	PlayerData.Send(player)
+	if key == "AutoRoll" and value then
+		Launch.AutoNow(player) -- (if the meter is already running, let auto finish it)
+	end
 	return { Ok = true }
 end
 actions.DailyInfo = function(player)

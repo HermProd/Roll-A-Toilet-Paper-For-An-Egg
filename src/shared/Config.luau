@@ -277,7 +277,14 @@ local Config = {
 		DoubleSheets = { Id = 0, Name = "2x Sheets", About = "Earn double Sheets forever!", Price = 199, Color = Color3.fromRGB(70, 200, 100) },
 		PetSlots = { Id = 0, Name = "+2 Pet Slots", About = "Equip 5 pets instead of 3.", Price = 249, Color = Color3.fromRGB(255, 150, 50) },
 		Lucky = { Id = 0, Name = "Lucky", About = "x1.5 luck on every hatch, forever.", Price = 299, Color = Color3.fromRGB(150, 90, 240) },
+		SmartAuto = { Id = 0, Name = "Smart Auto", About = "AUTO from the start, and auto launches hit GREAT!", Price = 149, Color = Color3.fromRGB(60, 170, 255) },
 	},
+	-- ===== Auto (AUTO button, top right) =====
+	-- Auto Roll: stand on a pad and launch once, then it keeps launching by itself (Good power, or Great with
+	-- the Smart Auto pass). You can still press yourself during the meter for a better hit!
+	-- Auto Hatch: eggs you win hatch right away (no hatch show).
+	-- Both unlock at Rebirths (or right away with the Smart Auto pass).
+	Auto = { Rebirths = 1, Grade = "Good", SmartGrade = "Great", Wait = 1.6, Again = 1.8 },
 	ExtraPetSlots = 2,
 	LuckyPass = 1.5,
 	-- Developer products (can buy again and again). Sheets = launches' worth (like daily rewards).

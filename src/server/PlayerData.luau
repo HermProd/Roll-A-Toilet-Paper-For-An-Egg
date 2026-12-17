@@ -41,7 +41,7 @@ local function newData()
 		Codes = {}, -- [CODE] = true once used
 		Boosts = {}, -- [kind] = os.time() when it runs out
 		Passes = {}, -- [pass key] = true (game passes they own)
-		Settings = { Sfx = true, OtherPets = true, OtherRolls = true },
+		Settings = { Sfx = true, OtherPets = true, OtherRolls = true, AutoRoll = false, AutoHatch = false },
 		Receipts = {}, -- Robux purchase IDs already given (so nothing is given twice)
 		World = 1, -- the world they're in (they come back to it when they rejoin)
 		MaxWorld = 1, -- the furthest world unlocked
@@ -51,6 +51,11 @@ end
 
 function PlayerData.PetSlots(data)
 	return Config.PetSlots + ((data.Passes and data.Passes.PetSlots) and Config.ExtraPetSlots or 0)
+end
+
+-- Have they unlocked AUTO (Auto Roll + Auto Hatch)?
+function PlayerData.AutoUnlocked(data)
+	return data.Rebirths >= Config.Auto.Rebirths or data.Passes.SmartAuto == true
 end
 
 -- How many worlds their rebirths have unlocked
@@ -308,6 +313,7 @@ function PlayerData.Send(player)
 		World = data.World,
 		MaxWorld = data.MaxWorld,
 		Bests = data.Bests,
+		AutoUnlocked = PlayerData.AutoUnlocked(data),
 	})
 	-- the leaderboard (Tab / the player list)
 	local stats = player:FindFirstChild("leaderstats")

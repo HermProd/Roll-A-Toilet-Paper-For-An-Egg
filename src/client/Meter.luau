@@ -223,6 +223,9 @@ function Meter.Start(info)
 	catcher.Visible = true
 	cancelButton.Visible = true
 	hint.Text = UI.IsGamepad() and "Press A to launch!" or UI.IsTouch() and "Tap to launch!" or "Click or press Space to launch!"
+	if info and info.Auto then
+		hint.Text = "AUTO is launching for you... or hit it yourself!"
+	end
 	ContextActionService:BindActionAtPriority("TPRelease", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			release()
@@ -256,7 +259,20 @@ end
 catcher.Activated:Connect(release)
 
 Net.Charge.OnClientEvent:Connect(function(info)
-	if info then
+	if info and info.Released then
+		-- Auto Roll launched it
+		if running then
+			stopped = true
+			marker.Position = UDim2.fromScale(info.Position or 0.5, 0.5)
+			hideMeter()
+			Meter.ShowGrade(info.Grade)
+			task.delay(0.6, function()
+				if not running then
+					holder.Visible = false
+				end
+			end)
+		end
+	elseif info then
 		Meter.Start(info)
 	else
 		hideMeter()

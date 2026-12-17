@@ -43,7 +43,7 @@ track. The farther it gets, the better the egg you win. Spend Sheets on upgrades
 - **Boosts:** 2x Sheets and 2x Luck with timers under your Sheets.
 - **Settings** (the ... button): sound effects, hide other players' pets/rolls, and **codes**
   (RELEASE, FLUSH, TOILETPAPER; change them in Config.Codes).
-- **Shop** (Robux): 2x Sheets, +2 Pet Slots and Lucky game passes; Sheets packs and 2x boosts.
+- **Shop** (Robux): 2x Sheets, +2 Pet Slots, Lucky and Smart Auto game passes; Sheets packs and 2x boosts.
 
 ### Turning on the Robux shop
 
@@ -86,6 +86,18 @@ Rebirth to unlock new worlds (the WORLDS button under Rebirth). Each one has its
 - Balance check (pretend player): World 2 after ~50 min, World 3 after ~2.5 h, World 4 after ~10 h.
   Change the numbers in Config.Worlds.
 
+## Phase 6: AUTO
+
+The AUTO button (top right, under WORLDS) opens two switches. Both unlock at **1 rebirth**, or right away
+with the **Smart Auto** game pass.
+
+- **Auto Roll:** launch once from a pad and it keeps launching by itself with Good power (Great with Smart
+  Auto). You can still press during the meter to hit it yourself. It stops if you walk off the pad or turn it off.
+- **Auto Hatch:** eggs you win hatch right away. The results panel says which pet you got. If your pets are
+  full, the egg is kept.
+- The results panel closes by itself while Auto Roll is on.
+- The numbers are in Config.Auto.
+
 ## Files
 
 ```
@@ -110,6 +122,7 @@ src/server/Purchases.luau    <- Robux passes and products
 src/server/Leaderboards.luau <- the global boards
 src/client/Extras.luau       <- Daily, Goals, Shop, Settings menus + boost timers
 src/client/Worlds.luau       <- the Worlds menu (travel) + each world's sky
+src/client/Auto.luau         <- the AUTO menu (Auto Roll / Auto Hatch switches)
 tools/sim/                   <- a fake Roblox for testing the scripts without Studio
 ```
 
@@ -124,5 +137,5 @@ API Services**.
 ## Tests (for Claude)
 
 ```bash
-python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, test_worlds, balance)
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, test_worlds, test_auto, balance)
 ```

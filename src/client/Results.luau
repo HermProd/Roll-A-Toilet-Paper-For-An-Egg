@@ -65,6 +65,7 @@ local continueButton = UI.Button({
 	Results.Close()
 end)
 
+local shownAt = 0
 function Results.Close()
 	if not panel.Visible then
 		return
@@ -94,6 +95,19 @@ function Results.Show(result)
 	eggName.Text = result.Egg
 	eggName.TextColor3 = zone.Color
 	eggNote.Text = "Hatch it in MY EGGS for a pet!"
+	eggNote.TextColor3 = C.Grey
+	local hatched = result.Hatched
+	if hatched and hatched.Name then
+		local pet = Config.Pet(hatched.Name)
+		eggNote.Text = "Auto hatched: " .. (hatched.Gold and "Golden " or "") .. hatched.Name .. (hatched.New and " (NEW!)" or "")
+		eggNote.TextColor3 = pet and Config.Rarities[pet.Rarity] or C.Green
+		if pet and (pet.Rarity == "Legendary" or pet.Rarity == "Secret") then
+			UI.Sound("Rare")
+		end
+	elseif hatched and hatched.Error then
+		eggNote.Text = hatched.Error
+		eggNote.TextColor3 = C.Red
+	end
 	sheetsText.Text = "+" .. UI.Short(result.Sheets) .. " Sheets" .. ((result.PetBoost or 1) > 1.001 and string.format("  (pets x%.1f)", result.PetBoost) or "")
 	UI.PopIn(panel)
 	UI.Sound("Egg", result.NewRecord and 1.1 or 1)
@@ -107,6 +121,16 @@ function Results.Show(result)
 		end)
 	end
 	UI.Select(continueButton)
+	-- Auto Roll: close by itself so the next launch can go
+	if result.Auto then
+		shownAt += 1
+		local mine = shownAt
+		task.delay(1.6, function()
+			if shownAt == mine then
+				Results.Close()
+			end
+		end)
+	end
 end
 
 function Results.IsOpen()

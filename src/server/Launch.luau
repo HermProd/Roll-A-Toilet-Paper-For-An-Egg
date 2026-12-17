@@ -12,6 +12,7 @@ local RollSim = require(ReplicatedStorage.Shared.RollSim)
 local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Rewards = require(script.Parent.Rewards)
+local Pets = require(script.Parent.Pets)
 
 local Launch = {}
 
@@ -20,6 +21,21 @@ local active = {} -- [player] = { Pad, State, ChargeStart, Token }
 local map = nil
 
 local START_DELAY = 0.15 -- the roll starts this long after the server decides it (time to reach everyone)
+
+local function autoRolling(data)
+	return data ~= nil and data.Settings.AutoRoll == true and PlayerData.AutoUnlocked(data)
+end
+
+local function gradeNamed(name)
+	for _, g in Config.Grades do
+		if g.Name == name then
+			return g
+		end
+	end
+	return Config.Grades[#Config.Grades]
+end
+
+local scheduleAuto -- (below)
 
 local function freeze(player, frozen)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -97,7 +113,11 @@ function Launch.StartCharge(player, index)
 	-- stand them on the pad, facing the track
 	character:PivotTo(pad.Stand)
 	freeze(player, true)
-	Remotes.Charge:FireClient(player, { Pad = index, Lane = pad.Lane, World = pad.World or 1 })
+	local auto = autoRolling(data)
+	Remotes.Charge:FireClient(player, { Pad = index, Lane = pad.Lane, World = pad.World or 1, Auto = auto })
+	if auto then
+		scheduleAuto(player, token)
+	end
 	task.delay(Config.MeterTimeout, function()
 		local a = active[player]
 		if a and a.Token == token and a.State == "Charging" then
@@ -154,8 +174,33 @@ local function award(player, a, run, grade)
 		best = distance
 	end
 	data.Eggs[zone.Egg] = (data.Eggs[zone.Egg] or 0) + 1
+	-- Auto Hatch: open it right away
+	local hatched = nil
+	if data.Settings.AutoHatch and PlayerData.AutoUnlocked(data) then
+		local h = Pets.Hatch(player, zone.Egg, 1)
+		if h.Ok then
+			hatched = h.Pets[1]
+			for _, note in h.Notes do
+				Remotes.Toast:FireClient(player, note)
+			end
+		else
+			hatched = { Error = h.Error or "Couldn't hatch" }
+		end
+	end
 	PlayerData.Send(player)
 	Rewards.CheckAchievements(player)
+	-- Auto Roll: go again from the same pad (if they're still standing there)
+	if autoRolling(data) then
+		task.delay(Config.Auto.Again, function()
+			local d = PlayerData.Get(player)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local pad = pads[a.Pad]
+			if autoRolling(d) and not active[player] and root and pad and (root.Position - pad.Stand.Position).Magnitude <= 16 then
+				Launch.StartCharge(player, a.Pad)
+			end
+		end)
+	end
 	Remotes.Result:FireClient(player, {
 		Distance = distance,
 		Grade = grade.Name,
@@ -167,6 +212,8 @@ local function award(player, a, run, grade)
 		Sheets = sheets,
 		PetBoost = petBoost,
 		Multiplier = stats.Sheets,
+		Hatched = hatched,
+		Auto = autoRolling(data),
 	})
 end
 
@@ -190,6 +237,11 @@ function Launch.Release(player, clientElapsed)
 	end
 	local position = Config.MeterPosition(t)
 	local grade = Config.Grade(math.abs(position - 0.5))
+	return Launch.Go(player, a, data, grade, position)
+end
+
+-- Sends the roll (after a press, or by Auto Roll)
+function Launch.Go(player, a, data, grade, position)
 	local pad = pads[a.Pad]
 	a.World = pad.World or 1
 	local stats = PlayerData.Stats(data, a.World)
@@ -217,6 +269,30 @@ function Launch.Release(player, clientElapsed)
 	})
 	task.delay(START_DELAY + run.Duration + 0.1, award, player, a, run, grade)
 	return { Ok = true, Grade = grade.Name, Position = position }
+end
+
+-- Auto Roll: if the meter is still going after a moment, launch it for them
+scheduleAuto = function(player, token)
+	task.delay(Config.Auto.Wait, function()
+		local a = active[player]
+		local data = PlayerData.Get(player)
+		if not a or a.Token ~= token or a.State ~= "Charging" or not autoRolling(data) then
+			return
+		end
+		local grade = gradeNamed(data.Passes.SmartAuto and Config.Auto.SmartGrade or Config.Auto.Grade)
+		local result = Launch.Go(player, a, data, grade, 0.5 + grade.Within * 0.8)
+		if result.Ok then
+			Remotes.Charge:FireClient(player, { Released = true, Grade = grade.Name, Position = result.Position })
+		end
+	end)
+end
+
+-- Auto Roll was just turned on: finish a meter that's already running
+function Launch.AutoNow(player)
+	local a = active[player]
+	if a and a.State == "Charging" then
+		scheduleAuto(player, a.Token)
+	end
 end
 
 function Launch.Cancel(player)
