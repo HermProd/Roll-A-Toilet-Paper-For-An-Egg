@@ -37,6 +37,10 @@ actions.Release = function(player, elapsed)
 	return Launch.Release(player, elapsed)
 end
 
+actions.QuickLaunch = function(player)
+	return Launch.QuickLaunch(player)
+end
+
 actions.CancelCharge = function(player)
 	return Launch.Cancel(player)
 end

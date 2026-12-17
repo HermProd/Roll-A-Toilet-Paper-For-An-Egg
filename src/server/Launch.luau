@@ -82,7 +82,7 @@ local function cancel(player)
 	end
 end
 
-function Launch.StartCharge(player, index)
+function Launch.StartCharge(player, index, teleport)
 	local pad = pads[index]
 	local data = PlayerData.Get(player)
 	if not pad or not data then
@@ -102,7 +102,7 @@ function Launch.StartCharge(player, index)
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or (root.Position - pad.Stand.Position).Magnitude > 16 then
+	if not root or (not teleport and (root.Position - pad.Stand.Position).Magnitude > 16) then
 		return
 	end
 	pad.Owner = player
@@ -293,6 +293,36 @@ function Launch.AutoNow(player)
 	if a and a.State == "Charging" then
 		scheduleAuto(player, a.Token)
 	end
+end
+
+-- The LAUNCH button: take the nearest free pad in the world they're in
+function Launch.QuickLaunch(player)
+	local data = PlayerData.Get(player)
+	if not data then
+		return { Ok = false }
+	end
+	if active[player] then
+		return { Ok = false, Error = "Wait for your roll to stop first!" }
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return { Ok = false }
+	end
+	local best, bestDistance = nil, math.huge
+	for index, pad in pads do
+		if (pad.World or 1) == data.World and not pad.Owner then
+			local d = (root.Position - pad.Stand.Position).Magnitude
+			if not best or d < bestDistance then
+				best, bestDistance = index, d
+			end
+		end
+	end
+	if not best then
+		return { Ok = false, Error = "All pads are busy, try again in a moment!" }
+	end
+	Launch.StartCharge(player, best, true)
+	return { Ok = active[player] ~= nil }
 end
 
 function Launch.Cancel(player)

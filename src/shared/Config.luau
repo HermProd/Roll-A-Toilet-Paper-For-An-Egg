@@ -73,7 +73,7 @@ local Config = {
 	-- World 1's zones are the Zones list above.
 	WorldSpacing = 400,
 	Worlds = {
-		{ Name = "The Bathroom", Rebirths = 0, Difficulty = 1, Sheets = 1, Theme = "Bathroom",
+		{ Name = "The Backyard", Rebirths = 0, Difficulty = 1, Sheets = 1, Theme = "Park",
 			Ground = Color3.fromRGB(225, 235, 245), Wall = Color3.fromRGB(175, 215, 240) },
 		{ Name = "The Mansion", Rebirths = 3, Difficulty = 3, Sheets = 3, Theme = "Mansion",
 			Ground = Color3.fromRGB(120, 70, 45), Wall = Color3.fromRGB(110, 30, 45),

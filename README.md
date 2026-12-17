@@ -98,6 +98,16 @@ with the **Smart Auto** game pass.
 - The results panel closes by itself while Auto Roll is on.
 - The numbers are in Config.Auto.
 
+## Look (bright cartoon simulator style)
+
+- **World 1 is now The Backyard:** checkered grass, wooden fences, blocky trees, stone cliffs with waterfalls,
+  a windmill, stone gates with crowns, and a "Roll far! / Better eggs! / Higher rarity!" board. Other worlds
+  got fences and stone gates too.
+- **Screen:** a title banner at the top, glossy blue icon buttons on the left (Pets, Eggs, Upgrades, Paper,
+  Index, Shop, Rewards, Achievements), a rainbow power meter with "Power: X%", a big red **Launch!** button
+  (takes you to a free pad and starts the meter, then press it again to launch), and boost timers bottom left.
+- **Lighting:** brighter colors (color correction, soft bloom, light haze) in every world.
+
 ## Files
 
 ```
@@ -137,5 +147,5 @@ API Services**.
 ## Tests (for Claude)
 
 ```bash
-python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, test_worlds, test_auto, balance)
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, test_worlds, test_auto, test_style, balance)
 ```

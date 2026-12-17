@@ -13,10 +13,11 @@ local Worlds = {}
 
 -- How each world looks (time of day, fog, ambient light)
 local LOOKS = {
-	Bathroom = { ClockTime = 14, Ambient = Color3.fromRGB(140, 140, 150), Fog = Color3.fromRGB(200, 225, 255), FogEnd = 3000 },
-	Mansion = { ClockTime = 18.2, Ambient = Color3.fromRGB(150, 110, 90), Fog = Color3.fromRGB(110, 60, 60), FogEnd = 2200 },
-	Sewer = { ClockTime = 20.5, Ambient = Color3.fromRGB(90, 130, 80), Fog = Color3.fromRGB(50, 70, 40), FogEnd = 1500 },
-	Space = { ClockTime = 0, Ambient = Color3.fromRGB(120, 110, 170), Fog = Color3.fromRGB(10, 5, 30), FogEnd = 4000 },
+	-- (bright cartoon look like popular simulators: white outdoor light, extra saturation, soft haze)
+	Park = { ClockTime = 13.5, Ambient = Color3.fromRGB(255, 255, 255), Fog = Color3.fromRGB(190, 225, 255), FogEnd = 3500, Saturation = 0.3, Brightness = 0.03, Tint = Color3.fromRGB(255, 250, 240), Haze = 0.6 },
+	Mansion = { ClockTime = 17.6, Ambient = Color3.fromRGB(230, 190, 170), Fog = Color3.fromRGB(150, 90, 80), FogEnd = 2600, Saturation = 0.25, Brightness = 0.02, Tint = Color3.fromRGB(255, 235, 215), Haze = 1 },
+	Sewer = { ClockTime = 19, Ambient = Color3.fromRGB(170, 220, 150), Fog = Color3.fromRGB(70, 100, 55), FogEnd = 1800, Saturation = 0.25, Brightness = 0, Tint = Color3.fromRGB(230, 255, 220), Haze = 1.5 },
+	Space = { ClockTime = 0, Ambient = Color3.fromRGB(190, 180, 240), Fog = Color3.fromRGB(10, 5, 30), FogEnd = 4000, Saturation = 0.3, Brightness = 0.04, Tint = Color3.fromRGB(235, 230, 255), Haze = 0 },
 }
 
 local function difficultyText(world)
@@ -133,12 +134,36 @@ local function apply(data)
 	end
 	shownWorld = w
 	local world = Config.Worlds[w] or Config.Worlds[1]
-	local look = LOOKS[world.Theme] or LOOKS.Bathroom
+	local look = LOOKS[world.Theme] or LOOKS.Park
 	pcall(function()
 		Lighting.ClockTime = look.ClockTime
 		Lighting.OutdoorAmbient = look.Ambient
+		Lighting.Ambient = look.Ambient:Lerp(Color3.new(0, 0, 0), 0.5)
+		Lighting.Brightness = 2.5
+		Lighting.GlobalShadows = true
+		Lighting.ShadowSoftness = 0.6
 		Lighting.FogColor = look.Fog
 		Lighting.FogEnd = look.FogEnd
+		local cc = Lighting:FindFirstChild("TPColor") or Instance.new("ColorCorrectionEffect")
+		cc.Name = "TPColor"
+		cc.Saturation = look.Saturation
+		cc.Brightness = look.Brightness
+		cc.Contrast = 0.05
+		cc.TintColor = look.Tint
+		cc.Parent = Lighting
+		local bloom = Lighting:FindFirstChild("TPBloom") or Instance.new("BloomEffect")
+		bloom.Name = "TPBloom"
+		bloom.Intensity = 0.4
+		bloom.Size = 24
+		bloom.Threshold = 0.95
+		bloom.Parent = Lighting
+		local air = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+		air.Density = 0.25
+		air.Haze = look.Haze
+		air.Color = look.Fog
+		air.Decay = look.Fog
+		air.Glare = 0
+		air.Parent = Lighting
 	end)
 end
 Net.ProfileChanged.Event:Connect(apply)

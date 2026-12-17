@@ -14,6 +14,7 @@ require(script.Parent.Auto)
 Menus.Toast = Hud.Toast
 Hatch.Toast = Hud.Toast
 Extras.Toast = Hud.Toast
+Meter.Toast = Hud.Toast
 Extras.OnSettings = function(settings)
 	PetsWorld.ShowOthers = settings.OtherPets ~= false
 	Rolls.ShowOthers = settings.OtherRolls ~= false

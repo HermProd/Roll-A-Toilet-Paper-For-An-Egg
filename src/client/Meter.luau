@@ -21,7 +21,7 @@ local holder = UI.Make("Frame", {
 	Name = "Meter",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -110),
-	Size = UDim2.fromOffset(WIDTH, HEIGHT + 90),
+	Size = UDim2.fromOffset(WIDTH, HEIGHT + 130),
 	BackgroundTransparency = 1,
 	Visible = false,
 	ZIndex = 20,
@@ -40,46 +40,78 @@ local bar = UI.Make("Frame", {
 	Name = "Bar",
 	Position = UDim2.fromOffset(0, 46),
 	Size = UDim2.fromOffset(WIDTH, HEIGHT),
-	BackgroundColor3 = Config.Grades[#Config.Grades].Color,
+	BackgroundColor3 = C.White,
 	ClipsDescendants = false,
 	ZIndex = 21,
 	Parent = holder,
 })
-UI.Corner(bar, 14)
-UI.Stroke(bar, 4)
--- the grade zones, widest first so the narrow ones sit on top (all centered)
-for i = #Config.Grades - 1, 1, -1 do
-	local grade = Config.Grades[i]
-	local band = UI.Make("Frame", {
-		Name = "Band_" .. grade.Name,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(grade.Within * 2, 0, 1, i == 1 and 6 or 0),
-		BackgroundColor3 = grade.Color,
-		BorderSizePixel = 0,
-		ZIndex = 22 + (#Config.Grades - i),
-		Parent = bar,
-	})
-	if i == 1 then
-		UI.Corner(band, 4)
-		UI.Stroke(band, 2, C.White)
-	end
-end
+UI.Corner(bar, 27)
+UI.Make("UIStroke", { Thickness = 5, Color = C.White, Parent = bar })
+UI.Make("UIStroke", { Thickness = 2, Color = C.Ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = bar })
+-- rainbow: red at the ends, green/blue in the middle (the middle is the best!)
+UI.Make("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 50, 50)),
+		ColorSequenceKeypoint.new(0.18, Color3.fromRGB(255, 150, 30)),
+		ColorSequenceKeypoint.new(0.32, Color3.fromRGB(255, 230, 40)),
+		ColorSequenceKeypoint.new(0.44, Color3.fromRGB(70, 220, 80)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 230, 220)),
+		ColorSequenceKeypoint.new(0.56, Color3.fromRGB(70, 220, 80)),
+		ColorSequenceKeypoint.new(0.68, Color3.fromRGB(255, 230, 40)),
+		ColorSequenceKeypoint.new(0.82, Color3.fromRGB(255, 150, 30)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 50, 50)),
+	}),
+	Parent = bar,
+})
+-- the PERFECT! window (outlined)
+local perfect = UI.Make("Frame", {
+	Name = "Band_" .. Config.Grades[1].Name,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(Config.Grades[1].Within * 2, 0, 1, -8),
+	BackgroundTransparency = 1,
+	ZIndex = 23,
+	Parent = bar,
+})
+UI.Corner(perfect, 8)
+UI.Make("UIStroke", { Thickness = 3, Color = C.White, Parent = perfect })
 local marker = UI.Make("Frame", {
 	Name = "Marker",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0, 0.5),
-	Size = UDim2.new(0, 10, 1, 26),
+	Size = UDim2.new(0, 6, 1, 10),
 	BackgroundColor3 = C.White,
 	ZIndex = 30,
 	Parent = bar,
 })
-UI.Corner(marker, 4)
-UI.Stroke(marker, 3)
+UI.Corner(marker, 3)
+UI.Stroke(marker, 2)
+-- the triangle pointer above the bar
+local pointer = UI.Label({
+	Name = "Pointer",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 0, -2),
+	Size = UDim2.fromOffset(44, 40),
+	Text = "▼",
+	TextColor3 = C.White,
+	ZIndex = 31,
+	Parent = marker,
+})
+UI.TextStroke(pointer, 3)
+local powerText = UI.Label({
+	Name = "Power",
+	Position = UDim2.fromOffset(0, HEIGHT + 54),
+	Size = UDim2.new(1, 0, 0, 40),
+	Text = "Power: 0%",
+	TextColor3 = C.White,
+	ZIndex = 21,
+	Parent = holder,
+})
+UI.TextStroke(powerText, 3)
 local hint = UI.Label({
 	Name = "Hint",
-	Position = UDim2.fromOffset(0, HEIGHT + 56),
-	Size = UDim2.new(1, 0, 0, 30),
+	Position = UDim2.fromOffset(0, HEIGHT + 98),
+	Size = UDim2.new(1, 0, 0, 28),
 	Text = "",
 	TextColor3 = C.White,
 	ZIndex = 21,
@@ -111,6 +143,21 @@ local cancelButton = UI.Button({
 	Parent = UI.Root,
 }, function()
 	Meter.Cancel()
+end)
+
+-- The big red LAUNCH button (bottom right). While the meter runs it stops it; otherwise it takes you
+-- to a free pad in your world and starts the meter.
+local launchButton = UI.IconButton({
+	Name = "LaunchButton",
+	AnchorPoint = Vector2.new(1, 1),
+	-- (on phones, sit above the jump button)
+	Position = UI.IsTouch() and UDim2.new(1, -24, 1, -190) or UDim2.new(1, -24, 1, -24),
+	Size = UDim2.fromOffset(250, 84),
+	Color = Color3.fromRGB(235, 45, 55),
+	ZIndex = 45,
+	Parent = UI.Root,
+}, "🧻", "Launch!", function()
+	Meter.LaunchPressed()
 end)
 
 -- The big "PERFECT!" text
@@ -245,6 +292,7 @@ function Meter.Start(info)
 		local t = os.clock() - started
 		local position = Config.MeterPosition(t)
 		marker.Position = UDim2.fromScale(position, 0.5)
+		powerText.Text = "Power: " .. math.floor(Config.Grade(math.abs(position - 0.5)).Power * 100 + 0.5) .. "%"
 		local half = position < 0.5
 		if half ~= lastHalf then
 			lastHalf = half
@@ -257,6 +305,18 @@ function Meter.Start(info)
 end
 
 catcher.Activated:Connect(release)
+
+function Meter.LaunchPressed()
+	if running then
+		release()
+		return
+	end
+	local result = Net.Ask("QuickLaunch")
+	if not result.Ok and result.Error and Meter.Toast then
+		Meter.Toast(result.Error)
+	end
+end
+Meter.LaunchButton = launchButton
 
 Net.Charge.OnClientEvent:Connect(function(info)
 	if info and info.Released then

@@ -1,0 +1,59 @@
+-- Style update test: cartoon map pieces, simulator-style UI, the LAUNCH button, lighting.
+local got = {}
+local counts = {}
+CLIENT_EVENTS = setmetatable({}, { __index = function(_, name) return function(player, ...) got[name .. ":" .. player.Name] = table.pack(...) counts[name] = (counts[name] or 0) + 1 end end })
+SIDE = "server"
+local fails = 0
+local function check(ok, what)
+	print((ok and "PASS " or "FAIL ") .. what)
+	if not ok then fails += 1 end
+end
+SIM.runScript("src/server/Main.server.luau")
+SIM.advance(1)
+local p1 = SIM.newPlayer(101, "Jace")
+LOCAL_PLAYER = p1
+SIM.Players.LocalPlayer = p1
+SIM.Players.PlayerAdded:Fire(p1)
+SIM.advance(1)
+SIDE = "client"
+SIM.runScript("src/client/Main.client.luau")
+SIM.advance(2)
+local RunService = game:GetService("RunService")
+local gui = p1.PlayerGui.TPEggUI
+local function find(name, root) for _, d in (root or gui):GetDescendants() do if d.Name == name then return d end end end
+local function countNamed(root, name) local n = 0 for _, d in root:GetDescendants() do if d.Name == name then n += 1 end end return n end
+if find("Daily").Visible then find("CloseDaily").Activated:Fire() end
+
+-- ===== map =====
+local map = SIM.workspace:FindFirstChild("Map")
+check(countNamed(map, "GrassTile") > 300, "checkered grass")
+check(countNamed(map, "FencePost") > 400, "wooden fences")
+check(countNamed(map, "Trunk") > 100, "trees")
+check(countNamed(map, "Cliff") > 100 and countNamed(map, "Waterfall") >= 3, "cliffs and waterfalls")
+check(countNamed(map, "NoticeBoard") == 1 and countNamed(map, "MillBlade") == 4, "notice board and windmill")
+check(countNamed(map, "CrownBase") >= 3, "crowns on the title gate, last egg gate and the end")
+
+-- ===== UI =====
+check(find("Icon", find("PetsButton")).Text == "🐾" and find("Label", find("PetsButton")).Text == "Pets", "wide icon buttons on the left")
+check(find("ShopButton", find("LeftButtons")) ~= nil and find("DailyButton", find("LeftButtons")) ~= nil, "Shop and Rewards on the left")
+check(find("Gloss", find("RebirthButton")) ~= nil, "buttons are glossy")
+check(find("Title", find("Best")).Text:find("Toilet Paper") ~= nil and find("Text", find("Best")).Text:find("BEST") ~= nil, "title banner with best distance")
+check(find("LaunchButton").Visible ~= false, "big LAUNCH button")
+local lighting = game:GetService("Lighting")
+check(lighting:FindFirstChild("TPColor") ~= nil, "cartoon color correction")
+
+-- ===== LAUNCH button =====
+counts.Charge, counts.Roll = 0, 0
+find("LaunchButton").Activated:Fire()
+SIM.advance(0.3)
+check(counts.Charge == 1 and got["Charge:Jace"][1].Pad ~= nil, "LAUNCH takes you to a pad")
+for _ = 1, 10 do SIM.advance(1 / 30) RunService.RenderStepped:Fire(1 / 30) end
+check(find("Power").Text:match("^Power: %d+%%$") ~= nil, "power label: " .. find("Power").Text)
+SIM.advance(0.3)
+find("LaunchButton").Activated:Fire()
+SIM.advance(0.3)
+check(counts.Roll == 1, "pressing LAUNCH again launches")
+find("LaunchButton").Activated:Fire()
+SIM.advance(0.3)
+check(counts.Roll == 1 and counts.Charge == 1, "can't start another while rolling")
+print("errors:", ERRORS or 0, "fails:", fails)

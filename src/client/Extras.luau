@@ -270,8 +270,9 @@ Menus.Refreshers.Settings = applySettings
 Net.ProfileChanged.Event:Connect(applySettings)
 
 -- ===== Buttons =====
-Menus.SideButton("Goals", "GOALS", C.Purple, "!")
-Menus.SideButton("Daily", "DAILY", C.Orange, "7")
+Menus.SideButton("Shop", "Shop", C.Blue, "shop")
+Menus.SideButton("Daily", "Rewards", C.Blue, "7")
+Menus.SideButton("Goals", "Achievements", C.Blue, "!")
 
 local topRow = UI.Make("Frame", {
 	Name = "TopRight",
@@ -282,21 +283,29 @@ local topRow = UI.Make("Frame", {
 	Parent = UI.Root,
 })
 UI.Make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = topRow })
-UI.Button({ Name = "ShopButton", Size = UDim2.fromOffset(120, 56), Text = "SHOP", Color = C.Green, LayoutOrder = 1, Parent = topRow }, function()
-	Menus.Open("Shop")
-end)
-UI.Button({ Name = "SettingsButton", Size = UDim2.fromOffset(70, 56), Text = "...", Color = C.Grey, LayoutOrder = 2, Parent = topRow }, function()
+UI.Button({ Name = "SettingsButton", Size = UDim2.fromOffset(56, 56), Text = "⚙️", Color = C.Grey, LayoutOrder = 2, Parent = topRow }, function()
 	Menus.Open("Settings")
 end)
 
--- ===== Boost timers (under your Sheets) =====
-local chips = UI.Make("Frame", { Name = "Boosts", Position = UDim2.fromOffset(16, 108), Size = UDim2.fromOffset(240, 30), BackgroundTransparency = 1, Parent = UI.Root })
-UI.Make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Parent = chips })
+-- ===== Boost timers (bottom left: a big icon with the boost and time left) =====
+local chips = UI.Make("Frame", {
+	Name = "Boosts",
+	AnchorPoint = Vector2.new(0, 1),
+	-- (on phones, sit above the thumbstick)
+	Position = UI.IsTouch() and UDim2.new(0, 16, 1, -220) or UDim2.new(0, 16, 1, -16),
+	Size = UDim2.fromOffset(230, 130),
+	BackgroundTransparency = 1,
+	Parent = UI.Root,
+})
+UI.Make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6), Parent = chips })
 local chipLabels = {}
+local BOOST_ICONS = { Luck = "🍀", Sheets = "🧻" }
 for kind, boost in Config.Boosts do
-	local chip = UI.Label({ Name = kind, Size = UDim2.fromOffset(116, 28), BackgroundTransparency = 0, BackgroundColor3 = boost.Color, Text = "", TextColor3 = C.White, Visible = false, Parent = chips })
-	UI.Corner(chip, 8)
-	UI.TextStroke(chip, 2)
+	local chip = UI.Label({ Name = kind, Size = UDim2.fromOffset(200, 60), Text = "", TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, Parent = chips })
+	UI.TextStroke(chip, 3)
+	UI.Make("UIPadding", { PaddingLeft = UDim.new(0, 64), Parent = chip })
+	local icon = UI.Label({ Name = "Icon", Position = UDim2.fromOffset(-64, 0), Size = UDim2.fromOffset(60, 60), Text = BOOST_ICONS[kind] or "⚡", TextColor3 = boost.Color, Parent = chip })
+	UI.TextStroke(icon, 2)
 	chipLabels[kind] = chip
 end
 local ends = {}
@@ -313,7 +322,7 @@ task.spawn(function()
 			local left = (ends[kind] or 0) - os.clock()
 			chip.Visible = left > 0
 			if left > 0 then
-				chip.Text = Config.Boosts[kind].Name .. " " .. UI.FormatTime(left)
+				chip.Text = Config.Boosts[kind].Name .. "\n" .. UI.FormatTime(left)
 			end
 		end
 		task.wait(0.5)

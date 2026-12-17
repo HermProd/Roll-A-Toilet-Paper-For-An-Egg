@@ -119,7 +119,7 @@ function Pets.Hatch(player, egg, count)
 	end
 	if bathroomDone and not data.Papers.Secret then
 		data.Papers.Secret = true
-		table.insert(notes, "You found every Bathroom pet! You unlocked SECRET paper!")
+		table.insert(notes, "You found every Backyard pet! You unlocked SECRET paper!")
 	end
 	if allDone and not allBefore then
 		table.insert(notes, "You completed the WHOLE index in every world! LEGEND!")

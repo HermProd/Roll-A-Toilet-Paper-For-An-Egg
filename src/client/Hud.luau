@@ -10,10 +10,14 @@ local C = UI.Colors
 local Hud = {}
 
 -- ===== Sheets (top left) =====
+local NAVY = Color3.fromRGB(25, 50, 95)
 local sheetsPanel = UI.Panel({
 	Name = "Sheets",
-	Position = UDim2.fromOffset(16, 16),
+	-- (below Roblox's own menu buttons in the corner)
+	Position = UDim2.fromOffset(16, 64),
 	Size = UDim2.fromOffset(230, 64),
+	BackgroundColor3 = NAVY,
+	BackgroundTransparency = 0.1,
 	Parent = UI.Root,
 })
 -- a little stack of toilet paper sheets as the icon
@@ -34,22 +38,24 @@ local sheetsText = UI.Label({
 	Position = UDim2.fromOffset(60, 6),
 	Size = UDim2.new(1, -70, 0, 34),
 	Text = "0",
+	TextColor3 = C.White,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = sheetsPanel,
 })
+UI.TextStroke(sheetsText, 2)
 UI.Label({
 	Name = "Caption",
 	Position = UDim2.fromOffset(60, 38),
 	Size = UDim2.new(1, -70, 0, 18),
 	Text = "SHEETS",
-	TextColor3 = C.Grey,
+	TextColor3 = Color3.fromRGB(170, 200, 255),
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = sheetsPanel,
 })
 
 local multText = UI.Label({
 	Name = "Multiplier",
-	Position = UDim2.fromOffset(20, 84),
+	Position = UDim2.fromOffset(20, 132),
 	Size = UDim2.fromOffset(220, 22),
 	Text = "",
 	TextColor3 = Color3.fromRGB(120, 255, 140),
@@ -58,21 +64,32 @@ local multText = UI.Label({
 })
 UI.TextStroke(multText, 2)
 
--- ===== Best distance (top middle) =====
+-- ===== Title banner (top middle): the game name + your best distance =====
 local bestPanel = UI.Panel({
 	Name = "Best",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16),
-	Size = UDim2.fromOffset(260, 56),
-	BackgroundColor3 = Color3.fromRGB(120, 200, 255),
+	Position = UDim2.new(0.5, 0, 0, 10),
+	Size = UDim2.fromOffset(500, 84),
+	BackgroundColor3 = NAVY,
+	BackgroundTransparency = 0.1,
 	Parent = UI.Root,
 })
+UI.Label({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Text = "🧻", Parent = bestPanel })
+local bannerTitle = UI.Label({
+	Name = "Title",
+	Position = UDim2.fromOffset(88, 6),
+	Size = UDim2.new(1, -100, 0, 40),
+	Text = "Roll a Toilet Paper for an Egg!",
+	TextColor3 = C.White,
+	Parent = bestPanel,
+})
+UI.TextStroke(bannerTitle, 3)
 local bestText = UI.Label({
 	Name = "Text",
-	Position = UDim2.fromOffset(10, 6),
-	Size = UDim2.new(1, -20, 1, -12),
+	Position = UDim2.fromOffset(88, 48),
+	Size = UDim2.new(1, -100, 0, 28),
 	Text = "BEST: 0 studs",
-	TextColor3 = C.White,
+	TextColor3 = Color3.fromRGB(255, 235, 120),
 	Parent = bestPanel,
 })
 UI.TextStroke(bestText, 2)
@@ -81,7 +98,7 @@ UI.TextStroke(bestText, 2)
 local live = UI.Make("Frame", {
 	Name = "Live",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 82),
+	Position = UDim2.new(0.5, 0, 0, 100),
 	Size = UDim2.fromOffset(420, 170),
 	BackgroundTransparency = 1,
 	Visible = false,
@@ -156,7 +173,7 @@ UI.TextStroke(zonePopup, 4)
 local toast = UI.Label({
 	Name = "Toast",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 80),
+	Position = UDim2.new(0.5, 0, 0, 280),
 	Size = UDim2.fromOffset(520, 34),
 	Text = "",
 	TextColor3 = C.White,

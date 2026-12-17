@@ -14,8 +14,8 @@ Menus.Hatch = nil -- set by Main: function(eggName, count)
 local column = UI.Make("Frame", {
 	Name = "LeftButtons",
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.5, 50),
-	Size = UDim2.fromOffset(72, 546),
+	Position = UDim2.new(0, 16, 0.5, 30),
+	Size = UDim2.fromOffset(200, 480),
 	BackgroundTransparency = 1,
 	Parent = UI.Root,
 })
@@ -35,6 +35,7 @@ local function makePanel(name, titleText, color)
 	})
 	local bar = UI.Make("Frame", { Name = "TitleBar", Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = color, ZIndex = 26, Parent = panel })
 	UI.Corner(bar, 16)
+	UI.Gloss(bar)
 	local title = UI.Label({ Name = "Title", Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -90, 0, 42), Text = titleText, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 27, Parent = bar })
 	UI.TextStroke(title, 3)
 	local close
@@ -75,37 +76,17 @@ function Menus.Open(name)
 	UI.Select(panels[name].Focus or panels[name].Close)
 end
 
+local ICONS = { ["+"] = "📈", roll = "🧻", egg = "🥚", pet = "🐾", ["?"] = "📖", ["!"] = "⭐", ["7"] = "🎁", shop = "🛒" }
 local function sideButton(name, text, color, icon)
-	local button = UI.Button({
+	local button = UI.IconButton({
 		Name = name .. "Button",
-		Size = UDim2.fromOffset(72, 72),
-		Text = "",
+		Size = UDim2.fromOffset(200, 54),
 		Color = color,
 		LayoutOrder = #column:GetChildren(),
 		Parent = column,
-	}, function()
+	}, ICONS[icon] or icon, text, function()
 		Menus.Open(name)
 	end)
-	if icon == "egg" then -- a drawn egg
-		local egg = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(26, 34), BackgroundColor3 = Color3.fromRGB(255, 235, 170), Parent = button })
-		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = egg })
-		UI.Stroke(egg, 2)
-	elseif icon == "pet" then -- a little pet face
-		local view = UI.Make("ViewportFrame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(46, 42), BackgroundTransparency = 1, Parent = button })
-		PetModels.Show(view, Config.Pets[1].Name)
-	elseif icon == "roll" then -- a little toilet paper roll
-		local roll = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = C.White, Parent = button })
-		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = roll })
-		UI.Stroke(roll, 2)
-		local hole = UI.Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.36, 0.36), BackgroundColor3 = Color3.fromRGB(185, 140, 90), Parent = roll })
-		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = hole })
-		UI.Stroke(hole, 2)
-	else
-		local iconLabel = UI.Label({ Name = "Icon", Size = UDim2.new(1, 0, 0.62, 0), Text = icon, TextColor3 = C.White, Parent = button })
-		UI.TextStroke(iconLabel, 2)
-	end
-	local label = UI.Label({ Name = "Label", Position = UDim2.fromScale(0, 0.64), Size = UDim2.new(1, 0, 0.36, 0), Text = text, TextColor3 = C.White, Parent = button })
-	UI.TextStroke(label, 2)
 	return button
 end
 
@@ -554,7 +535,7 @@ local indexList = UI.Make("ScrollingFrame", {
 	Parent = indexPanel,
 })
 UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = indexList })
-UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish every Bathroom page: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
+UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish every Backyard page: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
 local indexSlots = {} -- [pet name] = { View, Name }
 local indexPages = {} -- [egg] = { Count }
 for i, zone in Config.AllZones() do
@@ -659,11 +640,12 @@ refreshers.Rebirth = function(data)
 	rebirthButton.BackgroundColor3 = data.Sheets >= cost and C.Red or C.Grey
 end
 
-sideButton("Upgrades", "UPGRADE", C.Orange, "+")
-sideButton("Paper", "PAPER", C.Blue, "roll")
-sideButton("Eggs", "EGGS", C.Purple, "egg")
-sideButton("Pets", "PETS", C.Green, "pet")
-sideButton("Index", "INDEX", C.Gold, "?")
+-- (all blue like popular simulators, the icon tells them apart)
+sideButton("Pets", "Pets", C.Blue, "pet")
+sideButton("Eggs", "Eggs", C.Blue, "egg")
+sideButton("Upgrades", "Upgrades", C.Blue, "+")
+sideButton("Paper", "Paper", C.Blue, "roll")
+sideButton("Index", "Index", C.Blue, "?")
 
 -- Rebirth lives in the top right (with how many rebirths you have)
 local rebirthTop = UI.Button({

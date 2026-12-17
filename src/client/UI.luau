@@ -89,6 +89,31 @@ function UI.Tween(inst, time, props, style, direction)
 	return tween
 end
 
+-- The shiny "candy" look of simulator buttons: lighter on top, darker at the bottom
+function UI.Gloss(frame, amount)
+	amount = amount or 0.25
+	return UI.Make("UIGradient", {
+		Name = "Gloss",
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1):Lerp(Color3.new(0.5, 0.5, 0.5), amount * 0.3)),
+			ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1):Lerp(Color3.new(0.5, 0.5, 0.5), amount)),
+		}),
+		Parent = frame,
+	})
+end
+
+-- A wide simulator-style button: big emoji icon on the left, label on the right
+function UI.IconButton(props, icon, text, onClick)
+	props.Text = ""
+	local button = UI.Button(props, onClick)
+	local iconLabel = UI.Label({ Name = "Icon", Size = UDim2.new(0, 46, 1, 0), Text = icon, TextColor3 = C.White, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
+	local label = UI.Label({ Name = "Label", Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
+	UI.TextStroke(label, 2)
+	return button, label, iconLabel
+end
+
 function UI.Panel(props)
 	local frame = UI.Make("Frame", {
 		BackgroundColor3 = C.Panel,
@@ -156,9 +181,10 @@ function UI.Button(props, onClick)
 	for key, value in props do
 		button[key] = value
 	end
-	UI.Corner(button, 12)
+	UI.Corner(button, 14)
 	UI.Stroke(button, 3)
 	UI.TextStroke(button, 2)
+	UI.Gloss(button)
 	UI.Make("UIPadding", {
 		PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8),
 		PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6),
