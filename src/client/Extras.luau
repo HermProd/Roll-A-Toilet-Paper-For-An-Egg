@@ -287,6 +287,19 @@ UI.Button({ Name = "SettingsButton", Size = UDim2.fromOffset(56, 56), Text = "âš
 	Menus.Open("Settings")
 end)
 
+UI.Hideable(topRow, "Right")
+
+-- a bouncing "!" on Rewards when today's reward is ready
+local dailyButton = Menus.Panels.Daily and UI.Root:FindFirstChild("DailyButton", true)
+local badge = UI.Label({ Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -22, 0.5, 0), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 0, BackgroundColor3 = C.Red, Text = "!", TextColor3 = C.White, Visible = false, ZIndex = 10, Parent = dailyButton })
+UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = badge })
+UI.Stroke(badge, 2)
+UI.Wiggle(badge, 15, 6)
+Net.ProfileChanged.Event:Connect(function(data)
+	badge.Visible = data ~= nil and data.DailyReady == true
+end)
+badge.Visible = Net.Data ~= nil and Net.Data.DailyReady == true
+
 -- ===== Boost timers (bottom left: a big icon with the boost and time left) =====
 local chips = UI.Make("Frame", {
 	Name = "Boosts",
@@ -306,8 +319,10 @@ for kind, boost in Config.Boosts do
 	UI.Make("UIPadding", { PaddingLeft = UDim.new(0, 64), Parent = chip })
 	local icon = UI.Label({ Name = "Icon", Position = UDim2.fromOffset(-64, 0), Size = UDim2.fromOffset(60, 60), Text = BOOST_ICONS[kind] or "âš¡", TextColor3 = boost.Color, Parent = chip })
 	UI.TextStroke(icon, 2)
+	UI.Wiggle(icon, 10, 2.5)
 	chipLabels[kind] = chip
 end
+UI.Hideable(chips, "Left")
 local ends = {}
 local function readBoosts(data)
 	for kind, left in data and data.Boosts or {} do

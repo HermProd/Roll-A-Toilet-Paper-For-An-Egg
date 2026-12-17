@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local UI = {}
 
@@ -111,6 +112,8 @@ function UI.IconButton(props, icon, text, onClick)
 	local iconLabel = UI.Label({ Name = "Icon", Size = UDim2.new(0, 46, 1, 0), Text = icon, TextColor3 = C.White, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
 	local label = UI.Label({ Name = "Label", Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
 	UI.TextStroke(label, 2)
+	UI.Wiggle(iconLabel, 9, 2 + math.random())
+	UI.Shine(button)
 	return button, label, iconLabel
 end
 
@@ -192,7 +195,7 @@ function UI.Button(props, onClick)
 	})
 	local s = UI.Make("UIScale", { Parent = button })
 	button.MouseEnter:Connect(function()
-		UI.Tween(s, 0.12, { Scale = 1.05 })
+		UI.Tween(s, 0.12, { Scale = 1.07 })
 	end)
 	button.MouseLeave:Connect(function()
 		UI.Tween(s, 0.12, { Scale = 1 })
@@ -212,6 +215,118 @@ function UI.Button(props, onClick)
 		end
 	end)
 	return button
+end
+
+-- ===== Always-on animations (one loop drives them all) =====
+local animated = {}
+local function addAnim(entry)
+	entry.Phase = entry.Phase or math.random() * 10
+	table.insert(animated, entry)
+	return entry
+end
+
+-- Rocks something back and forth (icons)
+function UI.Wiggle(obj, degrees, speed)
+	return addAnim({ Kind = "Wiggle", Obj = obj, Amp = degrees or 8, Speed = speed or 2.2 })
+end
+
+-- Makes a button's outline throb (to say "press me!"); returns a handle with .On
+function UI.Pulse(button, color)
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	return addAnim({ Kind = "Pulse", Obj = button, Stroke = stroke, Color = color or Color3.new(1, 1, 1), Speed = 5, On = true })
+end
+
+-- A shiny streak that sweeps across a button every few seconds
+function UI.Shine(button)
+	button.ClipsDescendants = true
+	local streak = UI.Make("Frame", {
+		Name = "Shine",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(-0.5, 0.5),
+		Size = UDim2.new(0, 22, 3, 0),
+		Rotation = 20,
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = button.ZIndex + 2,
+		Parent = button,
+	})
+	return addAnim({ Kind = "Shine", Obj = streak, Period = 3.5 + math.random() * 2.5 })
+end
+
+-- Spins slowly (sun rays, sparkles)
+function UI.Spin(obj, speed)
+	return addAnim({ Kind = "Spin", Obj = obj, Speed = speed or 30 })
+end
+
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for i = #animated, 1, -1 do
+		local a = animated[i]
+		local obj = a.Obj
+		if not obj.Parent then
+			table.remove(animated, i)
+		elseif a.Kind == "Wiggle" then
+			obj.Rotation = math.sin(t * a.Speed + a.Phase) * a.Amp
+		elseif a.Kind == "Spin" then
+			obj.Rotation = (t * a.Speed) % 360
+		elseif a.Kind == "Pulse" then
+			if a.Stroke then
+				local k = a.On and (math.sin(t * a.Speed + a.Phase) + 1) / 2 or 0
+				a.Stroke.Thickness = 3 + k * 3
+				a.Stroke.Color = C.Ink:Lerp(a.Color, k)
+			end
+		elseif a.Kind == "Shine" then
+			local cycle = (t + a.Phase) % a.Period
+			local x = cycle < 0.7 and (-0.3 + cycle / 0.7 * 1.6) or -0.5
+			obj.Position = UDim2.fromScale(x, 0.5)
+		end
+	end
+end)
+
+-- ===== Sliding the side/corner buttons off the screen while your roll goes =====
+local hideables = {}
+-- direction: "Left", "Right", "Up" or "Down" (which way it leaves)
+function UI.Hideable(frame, direction)
+	table.insert(hideables, { Frame = frame, Home = frame.Position, Direction = direction })
+end
+UI.HudHidden = false
+function UI.SetHudHidden(hidden)
+	if UI.HudHidden == hidden then
+		return
+	end
+	UI.HudHidden = hidden
+	for _, h in hideables do
+		local home = h.Home
+		local goal = home
+		if hidden then
+			local dx = h.Direction == "Left" and -500 or h.Direction == "Right" and 500 or 0
+			local dy = h.Direction == "Up" and -300 or h.Direction == "Down" and 400 or 0
+			goal = home + UDim2.fromOffset(dx, dy)
+		end
+		UI.Tween(h.Frame, hidden and 0.35 or 0.45, { Position = goal }, hidden and Enum.EasingStyle.Quad or Enum.EasingStyle.Back, hidden and Enum.EasingDirection.In or Enum.EasingDirection.Out)
+	end
+end
+
+-- Text that floats up and fades (like "+250")
+function UI.FloatText(text, position, color)
+	local label = UI.Label({
+		Name = "FloatText",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = position,
+		Size = UDim2.fromOffset(220, 40),
+		Text = text,
+		TextColor3 = color or C.White,
+		ZIndex = 70,
+		Parent = UI.Root,
+	})
+	UI.TextStroke(label, 3)
+	UI.PopIn(label)
+	UI.Tween(label, 1.1, { Position = position - UDim2.fromOffset(0, 60), TextTransparency = 1 })
+	task.delay(1.15, function()
+		label:Destroy()
+	end)
+	return label
 end
 
 -- Pops a frame in (scale from small, with a little bounce)

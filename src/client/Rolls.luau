@@ -236,7 +236,9 @@ function Rolls.Launch(info)
 		Zone = 1,
 	}
 	local other = Players:GetPlayerByUserId(info.UserId)
-	nameTag(model, own and "YOU" or (other and other.DisplayName or "?"), own and UI.Colors.Gold or UI.Colors.White, fullRadius)
+	if not own then -- (no tag on your own roll: less clutter)
+		nameTag(model, other and other.DisplayName or "?", UI.Colors.White, fullRadius)
+	end
 	place(roll, 0, 0)
 	table.insert(active, roll)
 	if own then

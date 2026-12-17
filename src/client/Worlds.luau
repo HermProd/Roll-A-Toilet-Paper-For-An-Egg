@@ -120,6 +120,9 @@ local worldsButton = UI.Button({
 	Menus.Open("Worlds")
 end)
 
+UI.Hideable(worldsButton, "Right")
+UI.Shine(worldsButton)
+
 -- ===== Sky + lighting per world =====
 local shownWorld = nil
 local function apply(data)

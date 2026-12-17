@@ -53,7 +53,19 @@ SIM.advance(0.3)
 find("LaunchButton").Activated:Fire()
 SIM.advance(0.3)
 check(counts.Roll == 1, "pressing LAUNCH again launches")
+for _ = 1, 30 do SIM.advance(1 / 30) RunService.RenderStepped:Fire(1 / 30) end
+local UI = SIM.req(SIM.CLIENT_ROOT.UI)
+check(UI.HudHidden == true, "buttons slide away while your roll goes")
+local tags = 0
+for _, d in SIM.workspace:GetDescendants() do if d:IsA("BillboardGui") and d:FindFirstChildWhichIsA("TextLabel") and d:FindFirstChildWhichIsA("TextLabel").Text == "YOU" then tags += 1 end end
+check(tags == 0, "no YOU tag on your roll")
+check(find("ZonePopup").Visible == false, "no zone text in the middle")
 find("LaunchButton").Activated:Fire()
 SIM.advance(0.3)
 check(counts.Roll == 1 and counts.Charge == 1, "can't start another while rolling")
+for _ = 1, 600 do SIM.advance(1 / 30) RunService.RenderStepped:Fire(1 / 30) if find("Results").Visible then break end end
+find("Continue").Activated:Fire()
+SIM.advance(0.5)
+check(UI.HudHidden == false, "buttons come back after the results")
+check(find("Shine", find("LaunchButton")) ~= nil and find("Badge") ~= nil, "shine sweeps and the Rewards badge")
 print("errors:", ERRORS or 0, "fails:", fails)

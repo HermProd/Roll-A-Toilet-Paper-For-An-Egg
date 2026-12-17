@@ -74,7 +74,7 @@ local bestPanel = UI.Panel({
 	BackgroundTransparency = 0.1,
 	Parent = UI.Root,
 })
-UI.Label({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Text = "🧻", Parent = bestPanel })
+UI.Wiggle(UI.Label({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Text = "🧻", Parent = bestPanel }), 12, 1.6)
 local bannerTitle = UI.Label({
 	Name = "Title",
 	Position = UDim2.fromOffset(88, 6),
@@ -98,8 +98,8 @@ UI.TextStroke(bestText, 2)
 local live = UI.Make("Frame", {
 	Name = "Live",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 100),
-	Size = UDim2.fromOffset(420, 170),
+	Position = UDim2.new(0.5, 0, 0, 20),
+	Size = UDim2.fromOffset(420, 140),
 	BackgroundTransparency = 1,
 	Visible = false,
 	Parent = UI.Root,
@@ -112,11 +112,12 @@ local distanceText = UI.Label({
 	Parent = live,
 })
 UI.TextStroke(distanceText, 4)
-local speedText = UI.Label({
+local speedText = UI.Label({ -- (hidden: less on the screen)
 	Name = "Speed",
 	Position = UDim2.fromOffset(0, 70),
 	Size = UDim2.new(1, 0, 0, 26),
 	Text = "",
+	Visible = false,
 	TextColor3 = Color3.fromRGB(255, 235, 120),
 	Parent = live,
 })
@@ -124,8 +125,8 @@ UI.TextStroke(speedText, 2)
 local paperBack = UI.Make("Frame", {
 	Name = "PaperBar",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 102),
-	Size = UDim2.fromOffset(300, 22),
+	Position = UDim2.new(0.5, 0, 0, 74),
+	Size = UDim2.fromOffset(260, 20),
 	BackgroundColor3 = Color3.fromRGB(185, 140, 90),
 	Parent = live,
 })
@@ -148,8 +149,8 @@ local paperText = UI.Label({
 })
 local nextText = UI.Label({
 	Name = "Next",
-	Position = UDim2.fromOffset(0, 132),
-	Size = UDim2.new(1, 0, 0, 28),
+	Position = UDim2.fromOffset(0, 100),
+	Size = UDim2.new(1, 0, 0, 26),
 	Text = "",
 	TextColor3 = C.White,
 	Parent = live,
@@ -218,6 +219,7 @@ local function showProfile(profile)
 			sheetsText.Text = UI.Short(target)
 		end)
 		UI.PopIn(sheetsPanel)
+		UI.FloatText("+" .. UI.Short(target - from), UDim2.fromOffset(200, 150), Color3.fromRGB(140, 255, 150))
 	else
 		sheetsText.Text = UI.Short(target)
 	end
@@ -239,6 +241,7 @@ function Hud.StartRun()
 	running = true
 	live.Visible = true
 	UI.PopIn(live)
+	UI.SetHudHidden(true) -- slide the buttons away while you watch your roll
 end
 
 -- Called every frame while your roll moves
@@ -256,15 +259,12 @@ function Hud.Update(distance, speed, paperLeft, finished)
 	if zoneIndex > currentZone then
 		currentZone = zoneIndex
 		local zone = zones[zoneIndex]
-		zonePopup.Text = string.upper(zone.Egg) .. " ZONE!"
-		zonePopup.TextColor3 = zone.Color
-		zonePopup.TextTransparency = 0
-		UI.PopIn(zonePopup)
+		-- (no big text in the middle any more: just a sound and the distance bumps)
 		UI.Sound("Zone", 0.9 + zoneIndex * 0.08)
-		task.delay(1.2, function()
-			if currentZone == zoneIndex then
-				UI.Tween(zonePopup, 0.3, { TextTransparency = 1 })
-			end
+		distanceText.TextColor3 = zone.Color
+		UI.PopIn(distanceText)
+		task.delay(0.6, function()
+			distanceText.TextColor3 = C.White
 		end)
 	end
 	local nextZone = zones[zoneIndex + 1]
@@ -284,7 +284,12 @@ function Hud.HideLive()
 	running = false
 	live.Visible = false
 	zonePopup.Visible = false
+	UI.SetHudHidden(false)
 end
+
+UI.Hideable(sheetsPanel, "Left")
+UI.Hideable(multText, "Left")
+UI.Hideable(bestPanel, "Up")
 
 Net.Toast.OnClientEvent:Connect(Hud.Toast)
 

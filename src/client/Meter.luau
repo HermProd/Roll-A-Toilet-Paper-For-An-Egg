@@ -317,6 +317,8 @@ function Meter.LaunchPressed()
 	end
 end
 Meter.LaunchButton = launchButton
+UI.Pulse(launchButton, Color3.fromRGB(255, 230, 120))
+UI.Hideable(launchButton, "Down")
 
 Net.Charge.OnClientEvent:Connect(function(info)
 	if info and info.Released then

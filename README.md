@@ -106,6 +106,11 @@ with the **Smart Auto** game pass.
 - **Screen:** a title banner at the top, glossy blue icon buttons on the left (Pets, Eggs, Upgrades, Paper,
   Index, Shop, Rewards, Achievements), a rainbow power meter with "Power: X%", a big red **Launch!** button
   (takes you to a free pad and starts the meter, then press it again to launch), and boost timers bottom left.
+- **Animated:** icons wiggle, shine sweeps across buttons, the Launch button pulses (Rebirth pulses when you can
+  rebirth), the left buttons pop in when you join, a bouncing "!" shows on Rewards when it's ready, and "+Sheets"
+  floats up when you earn them.
+- **Clean screen while rolling:** all buttons slide off the screen during your roll and come back after. Only the
+  distance, the paper bar and the next egg show. No name tag on your own roll and no big zone text.
 - **Lighting:** brighter colors (color correction, soft bloom, light haze) in every world.
 
 ## Files

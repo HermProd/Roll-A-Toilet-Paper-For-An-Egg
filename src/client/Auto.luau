@@ -66,6 +66,9 @@ local autoButton = UI.Button({
 	Menus.Open("Auto")
 end)
 
+UI.Hideable(autoButton, "Right")
+UI.Shine(autoButton)
+
 local function refresh(data)
 	if not data then
 		return

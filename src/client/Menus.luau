@@ -666,8 +666,31 @@ local function updateTop(data)
 		rebirthTop.BackgroundColor3 = ready and C.Red or Color3.fromRGB(170, 80, 80)
 	end
 end
-Net.ProfileChanged.Event:Connect(updateTop)
+local rebirthPulse = UI.Pulse(rebirthTop, Color3.fromRGB(255, 240, 120))
+rebirthPulse.On = false
+UI.Shine(rebirthTop)
+Net.ProfileChanged.Event:Connect(function(data)
+	updateTop(data)
+	rebirthPulse.On = data ~= nil and data.Sheets >= (data.RebirthCost or math.huge)
+end)
 updateTop(Net.Data)
+UI.Hideable(rebirthTop, "Right")
+UI.Hideable(column, "Left")
+-- the left buttons pop in one after another when you join
+task.delay(0.3, function()
+	local list = {}
+	for _, b in column:GetChildren() do
+		if b:IsA("GuiButton") then
+			table.insert(list, b)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	for i, b in list do
+		task.delay(i * 0.07, UI.PopIn, b)
+	end
+end)
 
 -- (Extras.luau adds more menus with these)
 Menus.MakePanel = makePanel
