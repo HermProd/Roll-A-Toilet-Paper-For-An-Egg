@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RollSim = require(ReplicatedStorage.Shared.RollSim)
 local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local Rewards = require(script.Parent.Rewards)
 
 local Launch = {}
 
@@ -142,6 +143,7 @@ local function award(player, a, run, grade)
 	end
 	data.Eggs[zone.Egg] = (data.Eggs[zone.Egg] or 0) + 1
 	PlayerData.Send(player)
+	Rewards.CheckAchievements(player)
 	Remotes.Result:FireClient(player, {
 		Distance = distance,
 		Grade = grade.Name,

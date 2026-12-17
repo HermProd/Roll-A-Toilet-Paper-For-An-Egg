@@ -8,6 +8,9 @@ local PlayerData = require(script.Parent.PlayerData)
 local Map = require(script.Parent.Map)
 local Launch = require(script.Parent.Launch)
 local Pets = require(script.Parent.Pets)
+local Rewards = require(script.Parent.Rewards)
+local Purchases = require(script.Parent.Purchases)
+local Leaderboards = require(script.Parent.Leaderboards)
 
 -- Clean up things from the old test version that may still be saved in the place
 for _, name in { "Egg", "World", "NameSign", "Floor" } do
@@ -19,6 +22,11 @@ end
 
 local pads = Map.Build()
 Launch.Init(Map, pads)
+for key, part in Map.Boards do
+	Leaderboards.AddBoard(key, part)
+end
+Leaderboards.Start(PlayerData.Get)
+Purchases.Start()
 
 -- ===== What players can ask for =====
 local lastAsk = {} -- [player] = os.clock() (stops spam)
@@ -136,7 +144,43 @@ actions.Rebirth = function(player)
 		data[upgrade.Id] = 1
 	end
 	PlayerData.Send(player)
+	Rewards.CheckAchievements(player)
 	return { Ok = true, Rebirths = data.Rebirths }
+end
+
+-- The player's game asks for its profile when it starts (in case it missed the first one)
+actions.Hello = function(player)
+	PlayerData.Send(player)
+	return { Ok = PlayerData.Get(player) ~= nil }
+end
+
+-- ===== Free stuff + settings =====
+actions.ClaimDaily = function(player)
+	return Rewards.ClaimDaily(player)
+end
+actions.Redeem = function(player, code)
+	return Rewards.Redeem(player, code)
+end
+actions.Setting = function(player, key, value)
+	local data = PlayerData.Get(player)
+	if not data or type(key) ~= "string" or type(value) ~= "boolean" or data.Settings[key] == nil then
+		return { Ok = false }
+	end
+	data.Settings[key] = value
+	PlayerData.Send(player)
+	return { Ok = true }
+end
+actions.DailyInfo = function(player)
+	local data = PlayerData.Get(player)
+	if not data then
+		return { Ok = false }
+	end
+	local index, streak = Rewards.NextDailyIndex(data)
+	local list = {}
+	for i, reward in Config.DailyRewards do
+		list[i] = Rewards.Describe(reward)
+	end
+	return { Ok = true, Next = index, Streak = streak, Ready = Rewards.DailyReady(data), Rewards = list, ResetIn = 86400 - os.time() % 86400 }
 end
 
 Remotes.Request.OnServerInvoke = function(player, action, ...)
@@ -160,6 +204,8 @@ end
 local function onJoin(player)
 	PlayerData.Load(player)
 	Pets.Refresh(player)
+	Purchases.CheckPasses(player)
+	Rewards.CheckAchievements(player)
 end
 Players.PlayerAdded:Connect(onJoin)
 for _, player in Players:GetPlayers() do
@@ -168,6 +214,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	lastAsk[player] = nil
+	Leaderboards.Leave(player, PlayerData.Get(player))
 	PlayerData.SaveAndRelease(player)
 end)
 

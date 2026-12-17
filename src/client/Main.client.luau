@@ -6,10 +6,16 @@ local Rolls = require(script.Parent.Rolls)
 local Results = require(script.Parent.Results)
 local Menus = require(script.Parent.Menus)
 local Hatch = require(script.Parent.Hatch)
-require(script.Parent.PetsWorld)
+local PetsWorld = require(script.Parent.PetsWorld)
+local Extras = require(script.Parent.Extras)
 
 Menus.Toast = Hud.Toast
 Hatch.Toast = Hud.Toast
+Extras.Toast = Hud.Toast
+Extras.OnSettings = function(settings)
+	PetsWorld.ShowOthers = settings.OtherPets ~= false
+	Rolls.ShowOthers = settings.OtherRolls ~= false
+end
 Menus.Hatch = function(eggName, count)
 	if not Hatch.Start(eggName, count) then
 		Menus.Open("Eggs") -- (couldn't hatch: back to the eggs)
@@ -44,3 +50,4 @@ Results.OnClose = function()
 end
 
 UI.Root.Enabled = true
+require(script.Parent.Net).Hello()

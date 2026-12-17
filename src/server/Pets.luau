@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlayerData = require(script.Parent.PlayerData)
+local Rewards = require(script.Parent.Rewards)
 
 local Pets = {}
 
@@ -104,7 +105,7 @@ function Pets.Hatch(player, egg, count)
 		local isNew = not data.Index[pet.Name]
 		data.Index[pet.Name] = true
 		-- free slot? put it on right away
-		if #data.Equipped < Config.PetSlots then
+		if #data.Equipped < PlayerData.PetSlots(data) then
 			table.insert(data.Equipped, owned.Id)
 		end
 		table.insert(hatched, { Id = owned.Id, Name = pet.Name, Gold = gold, New = isNew })
@@ -120,6 +121,7 @@ function Pets.Hatch(player, egg, count)
 		table.insert(notes, "You completed the WHOLE index! You unlocked SECRET paper!")
 	end
 	changed(player, data)
+	task.delay(3, Rewards.CheckAchievements, player) -- (after the hatch show)
 	return { Ok = true, Pets = hatched, Notes = notes }
 end
 
@@ -131,8 +133,8 @@ function Pets.Equip(player, id)
 	if isEquipped(data, id) then
 		return { Ok = true }
 	end
-	if #data.Equipped >= Config.PetSlots then
-		return { Ok = false, Error = "You can only equip " .. Config.PetSlots .. " pets. Unequip one first." }
+	if #data.Equipped >= PlayerData.PetSlots(data) then
+		return { Ok = false, Error = "You can only equip " .. PlayerData.PetSlots(data) .. " pets. Unequip one first." }
 	end
 	table.insert(data.Equipped, id)
 	changed(player, data)
@@ -160,7 +162,7 @@ function Pets.EquipBest(player)
 		return Config.PetBoost(a.Name, a.Gold) > Config.PetBoost(b.Name, b.Gold)
 	end)
 	data.Equipped = {}
-	for i = 1, math.min(Config.PetSlots, #sorted) do
+	for i = 1, math.min(PlayerData.PetSlots(data), #sorted) do
 		table.insert(data.Equipped, sorted[i].Id)
 	end
 	changed(player, data)
@@ -210,7 +212,7 @@ function Pets.Combine(player, id)
 	data.NextPetId += 1
 	local golden = { Id = data.NextPetId, Name = target.Name, Fav = false, Gold = true }
 	table.insert(data.Pets, golden)
-	if wasEquipped or #data.Equipped < Config.PetSlots then
+	if wasEquipped or #data.Equipped < PlayerData.PetSlots(data) then
 		table.insert(data.Equipped, golden.Id)
 	end
 	changed(player, data)

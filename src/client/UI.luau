@@ -118,7 +118,11 @@ end
 -- A chunky button that squishes when pressed. Works with mouse, touch and controller.
 -- Plays one of Config.Sounds (only on this player's device). pitch = extra pitch change (optional).
 local soundObjects = {}
+UI.Muted = false -- (Settings > Sound effects)
 function UI.Sound(name, pitch)
+	if UI.Muted then
+		return
+	end
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 	local info = Config.Sounds and Config.Sounds[name]
 	if not info then

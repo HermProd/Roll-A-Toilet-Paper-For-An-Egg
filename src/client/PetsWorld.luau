@@ -10,6 +10,7 @@ folder.Name = "TPPets"
 folder.Parent = workspace
 
 local entries = {} -- [player] = { Key = "a,b", Models = { model } }
+local PetsWorld = { ShowOthers = true } -- (Settings: hide other players' pets)
 
 local function clear(player)
 	local entry = entries[player]
@@ -23,6 +24,9 @@ end
 
 local function sync(player)
 	local key = player:GetAttribute("Pets") or ""
+	if player ~= Players.LocalPlayer and not PetsWorld.ShowOthers then
+		key = ""
+	end
 	local entry = entries[player]
 	if entry and entry.Key == key then
 		return entry
@@ -65,4 +69,4 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
-return {}
+return PetsWorld

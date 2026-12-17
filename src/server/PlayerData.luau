@@ -36,7 +36,18 @@ local function newData()
 		Rebirths = 0,
 		Papers = { ["Basic White"] = true }, -- paper types owned
 		Paper = "Basic White", -- paper type in use
+		Daily = { Day = -1, Streak = 0 }, -- last day (UTC day number) a daily reward was claimed
+		Achievements = {}, -- [id] = true once earned
+		Codes = {}, -- [CODE] = true once used
+		Boosts = {}, -- [kind] = os.time() when it runs out
+		Passes = {}, -- [pass key] = true (game passes they own)
+		Settings = { Sfx = true, OtherPets = true, OtherRolls = true },
+		Receipts = {}, -- Robux purchase IDs already given (so nothing is given twice)
 	}
+end
+
+function PlayerData.PetSlots(data)
+	return Config.PetSlots + ((data.Passes and data.Passes.PetSlots) and Config.ExtraPetSlots or 0)
 end
 
 -- Fills in anything missing or broken (old saves, bad data)
@@ -67,11 +78,24 @@ local function normalize(data)
 	data.Pets = pets
 	local equipped = {}
 	for _, id in data.Equipped do
-		if ids[id] and not table.find(equipped, id) and #equipped < Config.PetSlots then
+		if ids[id] and not table.find(equipped, id) and #equipped < PlayerData.PetSlots(data) then
 			table.insert(equipped, id)
 		end
 	end
 	data.Equipped = equipped
+	for key, value in fresh.Settings do
+		if type(data.Settings[key]) ~= type(value) then
+			data.Settings[key] = value
+		end
+	end
+	for kind, ends in data.Boosts do
+		if not Config.Boosts[kind] or type(ends) ~= "number" then
+			data.Boosts[kind] = nil
+		end
+	end
+	if type(data.Daily.Day) ~= "number" or type(data.Daily.Streak) ~= "number" then
+		data.Daily = fresh.Daily
+	end
 	data.Sheets = math.max(0, math.floor(data.Sheets))
 	data.Rebirths = math.max(0, math.floor(data.Rebirths))
 	local papers = { ["Basic White"] = true }
@@ -177,6 +201,11 @@ function PlayerData.PetMultiplier(data)
 	return Config.PetMultiplier(PlayerData.EquippedPets(data))
 end
 
+-- Seconds left on a timed boost ("Sheets" / "Luck")
+function PlayerData.BoostLeft(data, kind)
+	return math.max(0, (data.Boosts[kind] or 0) - os.time())
+end
+
 -- Everything that makes a player stronger, combined (pets, paper type, rebirths, index, upgrades)
 function PlayerData.Stats(data)
 	local paper = Config.PaperType(data.Paper)
@@ -184,16 +213,19 @@ function PlayerData.Stats(data)
 	local pets = PlayerData.PetMultiplier(data)
 	local rebirthSheets = 1 + data.Rebirths * Config.RebirthSheets
 	local indexSheets = 1 + pages * Config.IndexBonus
+	local passSheets = data.Passes.DoubleSheets and 2 or 1
+	local boostSheets = PlayerData.BoostLeft(data, "Sheets") > 0 and Config.Boosts.Sheets.Multiplier or 1
+	local luck = paper.Luck * (data.Passes.Lucky and Config.LuckyPass or 1) * (PlayerData.BoostLeft(data, "Luck") > 0 and Config.Boosts.Luck.Multiplier or 1)
 	return {
 		PetBoost = pets,
 		RebirthSheets = rebirthSheets,
 		IndexSheets = indexSheets,
 		PaperSheets = paper.Sheets,
-		Sheets = pets * paper.Sheets * rebirthSheets * indexSheets, -- total Sheets multiplier
+		Sheets = pets * paper.Sheets * rebirthSheets * indexSheets * passSheets * boostSheets, -- total Sheets multiplier
 		-- launch speed = LaunchSpeed x grade power x SpeedMultiplier
 		SpeedMultiplier = Config.UpgradeMultiplier("Strength", data.Strength) * paper.Speed * (1 + data.Rebirths * Config.RebirthPower),
 		PaperLength = Config.PaperFor(data.Endurance) * paper.Paper,
-		Luck = paper.Luck,
+		Luck = luck,
 		IndexPages = pages,
 	}
 end
@@ -225,13 +257,23 @@ function PlayerData.Send(player)
 		Papers = data.Papers,
 		Paper = data.Paper,
 		Stats = PlayerData.Stats(data),
+		PetSlots = PlayerData.PetSlots(data),
+		Boosts = { Sheets = PlayerData.BoostLeft(data, "Sheets"), Luck = PlayerData.BoostLeft(data, "Luck") },
+		Achievements = data.Achievements,
+		Settings = data.Settings,
+		Passes = data.Passes,
+		Perfects = data.Perfects,
+		Hatched = data.Hatched,
+		TotalDistance = data.TotalDistance,
+		DailyReady = PlayerData.DailyReady and PlayerData.DailyReady(data) or false,
+		DailyStreak = data.Daily.Streak,
 	})
 	-- the leaderboard (Tab / the player list)
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then
 		stats = Instance.new("Folder")
 		stats.Name = "leaderstats"
-		for _, name in { "Best", "Sheets" } do
+		for _, name in { "Best", "Rebirths", "Sheets" } do
 			local value = Instance.new("IntValue")
 			value.Name = name
 			value.Parent = stats
@@ -239,7 +281,8 @@ function PlayerData.Send(player)
 		stats.Parent = player
 	end
 	stats.Best.Value = math.floor(data.Best)
-	stats.Sheets.Value = data.Sheets
+	stats.Sheets.Value = math.min(data.Sheets, 2 ^ 53)
+	stats.Rebirths.Value = data.Rebirths
 end
 
 return PlayerData

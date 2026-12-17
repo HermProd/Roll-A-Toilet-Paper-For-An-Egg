@@ -14,12 +14,12 @@ Menus.Hatch = nil -- set by Main: function(eggName, count)
 local column = UI.Make("Frame", {
 	Name = "LeftButtons",
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.5, 0),
-	Size = UDim2.fromOffset(84, 460),
+	Position = UDim2.new(0, 16, 0.5, 50),
+	Size = UDim2.fromOffset(72, 546),
 	BackgroundTransparency = 1,
 	Parent = UI.Root,
 })
-UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = column })
+UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = column })
 
 local panels = {}
 
@@ -78,7 +78,7 @@ end
 local function sideButton(name, text, color, icon)
 	local button = UI.Button({
 		Name = name .. "Button",
-		Size = UDim2.fromOffset(84, 84),
+		Size = UDim2.fromOffset(72, 72),
 		Text = "",
 		Color = color,
 		LayoutOrder = #column:GetChildren(),
@@ -87,14 +87,14 @@ local function sideButton(name, text, color, icon)
 		Menus.Open(name)
 	end)
 	if icon == "egg" then -- a drawn egg
-		local egg = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(30, 38), BackgroundColor3 = Color3.fromRGB(255, 235, 170), Parent = button })
+		local egg = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(26, 34), BackgroundColor3 = Color3.fromRGB(255, 235, 170), Parent = button })
 		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = egg })
 		UI.Stroke(egg, 2)
 	elseif icon == "pet" then -- a little pet face
-		local view = UI.Make("ViewportFrame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(52, 46), BackgroundTransparency = 1, Parent = button })
+		local view = UI.Make("ViewportFrame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(46, 42), BackgroundTransparency = 1, Parent = button })
 		PetModels.Show(view, Config.Pets[1].Name)
 	elseif icon == "roll" then -- a little toilet paper roll
-		local roll = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = C.White, Parent = button })
+		local roll = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = C.White, Parent = button })
 		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = roll })
 		UI.Stroke(roll, 2)
 		local hole = UI.Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.36, 0.36), BackgroundColor3 = Color3.fromRGB(185, 140, 90), Parent = roll })
@@ -371,7 +371,7 @@ refreshers.Pets = function(data)
 		return
 	end
 	local list = data.Pets or {}
-	petInfo.Text = string.format("Equipped %d/%d   |   Sheets boost x%.1f   |   %d/%d pets", #data.Equipped, Config.PetSlots, data.PetMultiplier or 1, #list, Config.MaxPets)
+	petInfo.Text = string.format("Equipped %d/%d   |   Sheets boost x%.1f   |   %d/%d pets", #data.Equipped, data.PetSlots or Config.PetSlots, data.PetMultiplier or 1, #list, Config.MaxPets)
 	emptyLabel.Visible = #list == 0
 	-- best pets first, equipped at the very front
 	local sorted = table.clone(list)
@@ -445,7 +445,7 @@ local paperList = UI.Make("ScrollingFrame", {
 	ZIndex = 26,
 	Parent = paperPanel,
 })
-UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = paperList })
+UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = paperList })
 UI.Make("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), Parent = paperList })
 local paperRows = {}
 for i, paper in Config.PaperTypes do
@@ -530,7 +530,7 @@ local indexList = UI.Make("ScrollingFrame", {
 	ZIndex = 26,
 	Parent = indexPanel,
 })
-UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = indexList })
+UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = indexList })
 UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish ALL pages: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
 local indexSlots = {} -- [pet name] = { View, Name }
 local indexPages = {} -- [egg] = { Count }
@@ -663,6 +663,12 @@ local function updateTop(data)
 end
 Net.ProfileChanged.Event:Connect(updateTop)
 updateTop(Net.Data)
+
+-- (Extras.luau adds more menus with these)
+Menus.MakePanel = makePanel
+Menus.SideButton = sideButton
+Menus.Refreshers = refreshers
+Menus.Panels = panels
 
 Net.ProfileChanged.Event:Connect(function(data)
 	for name, refresh in refreshers do

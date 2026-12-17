@@ -194,8 +194,13 @@ local function fadeOut(roll)
 	end)
 end
 
+Rolls.ShowOthers = true -- (Settings: hide other players' rolls)
+
 function Rolls.Launch(info)
 	local own = info.UserId == player.UserId
+	if not own and not Rolls.ShowOthers then
+		return nil
+	end
 	local paper = info.PaperLength or Config.PaperLength
 	local scale = Config.RollScaleFor(paper) -- (more paper = a bigger roll)
 	local fullRadius = Config.RollRadius * scale

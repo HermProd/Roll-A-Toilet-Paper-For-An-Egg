@@ -86,7 +86,8 @@ local r = result[1]
 local _, zone = Config.ZoneAt(r.Distance)
 check(r.Egg == zone.Egg, "egg matches zone: " .. r.Egg .. " at " .. r.Distance)
 local wantSheets = math.floor(r.Distance * Config.SheetsPerStud) + Config.GradeBonus["PERFECT!"]
-check(data.Sheets == wantSheets, "Sheets paid: " .. data.Sheets .. " (want " .. wantSheets .. ")")
+check(r.Sheets == wantSheets and data.Sheets >= wantSheets, "Sheets paid: " .. r.Sheets .. " (want " .. wantSheets .. ", total with achievement rewards " .. data.Sheets .. ")")
+check(data.Achievements.Launch1 and data.Achievements.Perfect1, "first launch + first PERFECT achievements")
 check(data.Best == r.Distance and r.NewRecord, "new record saved")
 check(data.Eggs[r.Egg] == 1, "egg counted")
 check(find("Results").Visible, "results panel opens")

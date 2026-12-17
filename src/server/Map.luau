@@ -202,6 +202,19 @@ function Map.Build()
 	for _, x in { -49, 49 } do
 		part({ Name = "SideWall", Size = Vector3.new(2, 30, plazaZ1 - plazaZ0), CFrame = CFrame.new(x, T.FloorY + 15, (plazaZ0 + plazaZ1) / 2), Color = Color3.fromRGB(175, 215, 240) })
 	end
+	-- leaderboards along the plaza walls (filled in by Leaderboards.luau)
+	Map.Boards = {}
+	for _, info in { { "Best", -1, -8 }, { "Hatched", -1, 14 }, { "Rebirths", 1, -8 }, { "Perfects", 1, 14 } } do
+		local key, side, z = info[1], info[2], info[3]
+		local board = part({
+			Name = "Leaderboard_" .. key,
+			Size = Vector3.new(16, 20, 1),
+			-- the Front face points into the plaza
+			CFrame = CFrame.new(side * 47, T.FloorY + 12, z) * CFrame.Angles(0, side * math.pi / 2, 0),
+			Color = INK,
+		})
+		Map.Boards[key] = board
+	end
 	standingRoll(-38, -28, decor)
 	standingRoll(38, -28, decor)
 	duck(-38, 30, 9, math.rad(140), decor)

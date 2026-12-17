@@ -26,4 +26,9 @@ Net.Profile.OnClientEvent:Connect(function(profile)
 	Net.ProfileChanged:Fire(profile)
 end)
 
+-- ask for our profile once everything is listening (Main calls this)
+function Net.Hello()
+	task.spawn(Net.Ask, "Hello")
+end
+
 return Net

@@ -34,7 +34,26 @@ track. The farther it gets, the better the egg you win. Spend Sheets on upgrades
 - **Pet Index:** every pet you've found. Each finished egg page = +10% Sheets forever.
 - Balance: checked with `tools/sim/balance.luau` (a pretend player playing for 8 hours).
 
-Coming next (Phase 4): leaderboards, daily rewards, achievements, settings, Robux items.
+## Phase 4: coming back + Robux
+
+- **Leaderboards:** 4 global boards in the spawn plaza (Best Distance, Most Rebirths, Pets Hatched, Perfect
+  Launches; they only fill in the published game). The Tab list shows Best, Rebirths and Sheets.
+- **Daily rewards:** 7-day streak (eggs, Sheets, 2x boosts). Pops up when it's ready.
+- **Goals:** 19 achievements that give eggs, Sheets and boosts.
+- **Boosts:** 2x Sheets and 2x Luck with timers under your Sheets.
+- **Settings** (the ... button): sound effects, hide other players' pets/rolls, and **codes**
+  (RELEASE, FLUSH, TOILETPAPER; change them in Config.Codes).
+- **Shop** (Robux): 2x Sheets, +2 Pet Slots and Lucky game passes; Sheets packs and 2x boosts.
+
+### Turning on the Robux shop
+
+1. Go to create.roblox.com > your game > **Monetization**.
+2. Make the **Passes** (2x Sheets, +2 Pet Slots, Lucky) and **Developer Products** (Pile of Sheets,
+   Mountain of Sheets, 2x Sheets 30 min, 2x Luck 30 min).
+3. Send Claude the ID numbers, or paste them into `Config.GamePasses` / `Config.Products` (`Id = 0` means
+   "not for sale yet").
+
+Ideas for later: more worlds (Mansion, Sewer, Space Bathroom), trading, pet mutations, events.
 
 ## Fair play
 
@@ -66,6 +85,10 @@ src/client/Hatch.luau        <- the egg hatching show
 src/client/PetModels.luau    <- how every pet looks (3D)
 src/client/PetsWorld.luau    <- pets following players
 src/server/Pets.luau         <- hatching, equipping, golden pets
+src/server/Rewards.luau      <- daily rewards, achievements, codes, boosts
+src/server/Purchases.luau    <- Robux passes and products
+src/server/Leaderboards.luau <- the global boards
+src/client/Extras.luau       <- Daily, Goals, Shop, Settings menus + boost timers
 tools/sim/                   <- a fake Roblox for testing the scripts without Studio
 ```
 
@@ -80,5 +103,5 @@ API Services**.
 ## Tests (for Claude)
 
 ```bash
-python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, balance)
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, balance)
 ```

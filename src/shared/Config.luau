@@ -145,6 +145,75 @@ local Config = {
 		{ Name = "The Golden Throne", Egg = "Secret Egg", Chance = 0.5, Boost = 25, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(255, 215, 0), Accent = Color3.fromRGB(255, 60, 120) },
 	},
 
+	-- ===== Boosts (timed, from daily rewards, codes and the shop) =====
+	-- While a boost is active: Sheets x2 or Luck x2. Time stacks if you get more.
+	Boosts = {
+		Sheets = { Name = "2x Sheets", Multiplier = 2, Color = Color3.fromRGB(70, 200, 100) },
+		Luck = { Name = "2x Luck", Multiplier = 2, Color = Color3.fromRGB(150, 90, 240) },
+	},
+
+	-- ===== Daily rewards: come back every day! Miss a day and the streak starts over. =====
+	-- Sheets = that many launches' worth (it grows with your multiplier, so it's always worth it).
+	DailyRewards = {
+		{ Sheets = 40 },
+		{ Eggs = { ["Bathroom Egg"] = 3 } },
+		{ Boost = "Sheets", Minutes = 15 },
+		{ Eggs = { ["Golden Egg"] = 3 } },
+		{ Boost = "Luck", Minutes = 15 },
+		{ Eggs = { ["Rainbow Egg"] = 3 } },
+		{ Eggs = { ["Diamond Egg"] = 2 }, Sheets = 150 },
+	},
+	-- (a "launch's worth" of Sheets = SheetsPerLaunch x your Sheets multiplier)
+	SheetsPerLaunch = 25,
+
+	-- ===== Achievements (rewards are given right away) =====
+	-- Stat = the saved number it counts (Launches, Perfects, Best, Hatched, Rebirths, TotalDistance).
+	Achievements = {
+		{ Id = "Launch1", Name = "First Roll", Stat = "Launches", Goal = 1, Reward = { Sheets = 5 } },
+		{ Id = "Launch50", Name = "Roll Model", Stat = "Launches", Goal = 50, Reward = { Eggs = { ["Golden Egg"] = 1 } } },
+		{ Id = "Launch500", Name = "Professional Roller", Stat = "Launches", Goal = 500, Reward = { Eggs = { ["Diamond Egg"] = 2 } } },
+		{ Id = "Launch5000", Name = "Roll Legend", Stat = "Launches", Goal = 5000, Reward = { Eggs = { ["Secret Egg"] = 2 } } },
+		{ Id = "Perfect1", Name = "Perfect!", Stat = "Perfects", Goal = 1, Reward = { Sheets = 10 } },
+		{ Id = "Perfect25", Name = "Sharp Eye", Stat = "Perfects", Goal = 25, Reward = { Boost = "Luck", Minutes = 10 } },
+		{ Id = "Perfect250", Name = "Timing Master", Stat = "Perfects", Goal = 250, Reward = { Eggs = { ["Diamond Egg"] = 2 } } },
+		{ Id = "Best250", Name = "Going Places", Stat = "Best", Goal = 250, Reward = { Sheets = 20 } },
+		{ Id = "Best1000", Name = "Kilometer Club", Stat = "Best", Goal = 1000, Reward = { Boost = "Sheets", Minutes = 15 } },
+		{ Id = "Best2000", Name = "Secret Seeker", Stat = "Best", Goal = 2000, Reward = { Eggs = { ["Secret Egg"] = 1 } } },
+		{ Id = "Best2600", Name = "Hit The Wall", Stat = "Best", Goal = 2600, Reward = { Eggs = { ["Secret Egg"] = 3 } } },
+		{ Id = "Hatch10", Name = "Egg Cracker", Stat = "Hatched", Goal = 10, Reward = { Eggs = { ["Bathroom Egg"] = 3 } } },
+		{ Id = "Hatch100", Name = "Pet Collector", Stat = "Hatched", Goal = 100, Reward = { Eggs = { ["Rainbow Egg"] = 3 } } },
+		{ Id = "Hatch1000", Name = "Pet Hoarder", Stat = "Hatched", Goal = 1000, Reward = { Boost = "Luck", Minutes = 30 } },
+		{ Id = "Rebirth1", Name = "Born Again", Stat = "Rebirths", Goal = 1, Reward = { Boost = "Sheets", Minutes = 15 } },
+		{ Id = "Rebirth5", Name = "Reroll", Stat = "Rebirths", Goal = 5, Reward = { Eggs = { ["Diamond Egg"] = 3 } } },
+		{ Id = "Rebirth10", Name = "Infinite Paper", Stat = "Rebirths", Goal = 10, Reward = { Eggs = { ["Secret Egg"] = 3 } } },
+		{ Id = "Distance10k", Name = "Marathon", Stat = "TotalDistance", Goal = 10000, Reward = { Sheets = 60 } },
+		{ Id = "Distance100k", Name = "Around The World", Stat = "TotalDistance", Goal = 100000, Reward = { Boost = "Sheets", Minutes = 30 } },
+	},
+
+	-- ===== Codes (type them in Settings). Change or add your own! Each works once per player. =====
+	Codes = {
+		RELEASE = { Sheets = 30 },
+		FLUSH = { Eggs = { ["Golden Egg"] = 2 } },
+		TOILETPAPER = { Boost = "Luck", Minutes = 10 },
+	},
+
+	-- ===== Robux: paste your IDs from the Creator Hub (0 = not for sale yet, the shop shows it as "soon") =====
+	-- Game passes (bought once, kept forever)
+	GamePasses = {
+		DoubleSheets = { Id = 0, Name = "2x Sheets", About = "Earn double Sheets forever!", Price = 199, Color = Color3.fromRGB(70, 200, 100) },
+		PetSlots = { Id = 0, Name = "+2 Pet Slots", About = "Equip 5 pets instead of 3.", Price = 249, Color = Color3.fromRGB(255, 150, 50) },
+		Lucky = { Id = 0, Name = "Lucky", About = "x1.5 luck on every hatch, forever.", Price = 299, Color = Color3.fromRGB(150, 90, 240) },
+	},
+	ExtraPetSlots = 2,
+	LuckyPass = 1.5,
+	-- Developer products (can buy again and again). Sheets = launches' worth (like daily rewards).
+	Products = {
+		{ Key = "SheetsSmall", Id = 0, Name = "Pile of Sheets", Sheets = 100, Price = 49, Color = Color3.fromRGB(120, 200, 255) },
+		{ Key = "SheetsBig", Id = 0, Name = "Mountain of Sheets", Sheets = 600, Price = 199, Color = Color3.fromRGB(60, 140, 255) },
+		{ Key = "SheetsBoost", Id = 0, Name = "2x Sheets (30 min)", Boost = "Sheets", Minutes = 30, Price = 79, Color = Color3.fromRGB(70, 200, 100) },
+		{ Key = "LuckBoost", Id = 0, Name = "2x Luck (30 min)", Boost = "Luck", Minutes = 30, Price = 79, Color = Color3.fromRGB(150, 90, 240) },
+	},
+
 	-- Built-in Roblox sounds for now. For nicer ones, find sounds in the Creator Store (Toolbox > Audio)
 	-- and paste their IDs here like "rbxassetid://123456".
 	Sounds = {
@@ -160,6 +229,7 @@ local Config = {
 		Wobble = { Id = "rbxasset://sounds/clickfast.wav", Volume = 0.5, Pitch = 0.7 },
 		Hatch = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.8, Pitch = 0.9 },
 		Rare = { Id = "rbxasset://sounds/victory.wav", Volume = 0.7, Pitch = 1.2 },
+		Reward = { Id = "rbxasset://sounds/victory.wav", Volume = 0.6, Pitch = 1.4 },
 	},
 }
 
