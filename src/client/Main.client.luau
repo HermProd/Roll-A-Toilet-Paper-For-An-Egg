@@ -8,6 +8,7 @@ local Menus = require(script.Parent.Menus)
 local Hatch = require(script.Parent.Hatch)
 local PetsWorld = require(script.Parent.PetsWorld)
 local Extras = require(script.Parent.Extras)
+require(script.Parent.Worlds)
 
 Menus.Toast = Hud.Toast
 Hatch.Toast = Hud.Toast

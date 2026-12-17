@@ -36,13 +36,15 @@ local Begin = Enum.UserInputState.Begin
 -- ===== the map =====
 local map = SIM.workspace:FindFirstChild("Map")
 check(map ~= nil, "map built")
-check(#Map.Pads == 4, "4 launch pads")
+check(#Map.Pads == 4 * #Config.Worlds, "4 launch pads per world")
 local gates = 0
 for _, d in map:GetDescendants() do if d.Name:sub(1, 5) == "Gate_" then gates += 1 end end
-check(gates == #Config.Zones - 1, "a gate for every egg zone after the first (" .. gates .. ")")
+local wantGates = 0
+for _, world in Config.Worlds do wantGates += #world.Zones - 1 end
+check(gates == wantGates, "a gate for every egg zone after the first (" .. gates .. ")")
 local count = #map:GetDescendants()
 print("map parts/objects:", count)
-check(count < 3000, "map isn't too big")
+check(count < 9000, "map isn't too big")
 
 -- frames: fire RenderStepped like Roblox does
 local function frames(seconds)

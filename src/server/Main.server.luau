@@ -138,14 +138,50 @@ actions.Rebirth = function(player)
 	if data.Sheets < cost then
 		return { Ok = false, Error = "You need " .. (cost - data.Sheets) .. " more Sheets to rebirth." }
 	end
+	local unlockedBefore = data.MaxWorld
 	data.Rebirths += 1
 	data.Sheets = 0
 	for _, upgrade in Config.Upgrades do
 		data[upgrade.Id] = 1
 	end
+	data.MaxWorld = PlayerData.UnlockedWorlds(data)
 	PlayerData.Send(player)
 	Rewards.CheckAchievements(player)
-	return { Ok = true, Rebirths = data.Rebirths }
+	local unlocked = data.MaxWorld > unlockedBefore and Config.Worlds[data.MaxWorld].Name or nil
+	if unlocked then
+		Remotes.Toast:FireClient(player, "NEW WORLD UNLOCKED: " .. unlocked .. "! Open WORLDS to travel there.")
+	end
+	return { Ok = true, Rebirths = data.Rebirths, Unlocked = unlocked }
+end
+
+-- ===== Worlds =====
+local function sendToWorld(player, w)
+	local character = player.Character
+	local arrive = Map.Arrivals[w]
+	if character and arrive and character.PrimaryPart then
+		character:PivotTo(arrive)
+	end
+end
+
+actions.Travel = function(player, w)
+	local data = PlayerData.Get(player)
+	if not data or type(w) ~= "number" then
+		return { Ok = false }
+	end
+	local world = Config.Worlds[w]
+	if not world then
+		return { Ok = false }
+	end
+	if data.Rebirths < world.Rebirths then
+		return { Ok = false, Error = string.format("%s unlocks at %d rebirths.", world.Name, world.Rebirths) }
+	end
+	if Launch.IsBusy(player) then
+		return { Ok = false, Error = "Wait for your roll to stop first." }
+	end
+	data.World = w
+	sendToWorld(player, w)
+	PlayerData.Send(player)
+	return { Ok = true, World = w }
 end
 
 -- The player's game asks for its profile when it starts (in case it missed the first one)
@@ -202,10 +238,24 @@ end
 
 -- ===== Players joining and leaving =====
 local function onJoin(player)
+	-- respawning puts you back in the world you were in
+	player.CharacterAdded:Connect(function(character)
+		local data = PlayerData.Get(player)
+		if data and data.World > 1 then
+			task.wait(0.2)
+			if character.Parent then
+				sendToWorld(player, data.World)
+			end
+		end
+	end)
 	PlayerData.Load(player)
 	Pets.Refresh(player)
 	Purchases.CheckPasses(player)
 	Rewards.CheckAchievements(player)
+	local data = PlayerData.Get(player)
+	if data and data.World > 1 and player.Character then
+		sendToWorld(player, data.World)
+	end
 end
 Players.PlayerAdded:Connect(onJoin)
 for _, player in Players:GetPlayers() do

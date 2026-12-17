@@ -18,6 +18,15 @@ end
 local powers = { 1, 0.88, 0.75, 0.75, 0.6, 0.88, 0.75 }
 while t < HOURS * 3600 do
 	launches += 1
+	-- play in the newest world unlocked
+	local w = 1
+	for i, world in Config.Worlds do
+		if d.R >= world.Rebirths then
+			w = i
+		end
+	end
+	local world = Config.Worlds[w]
+	note("w" .. w, "WORLD " .. w .. " " .. world.Name)
 	local paper = Config.PaperType(d.Paper)
 	local top = {}
 	for _, p in d.Pets do table.insert(top, p) end
@@ -25,14 +34,14 @@ while t < HOURS * 3600 do
 	local equipped = { top[1], top[2], top[3] }
 	local petMult = Config.PetMultiplier(equipped)
 	local pages = Config.IndexProgress(d.Index)
-	local speed = Config.LaunchSpeed * powers[launches % #powers + 1] * Config.UpgradeMultiplier("Strength", d.S) * paper.Speed * (1 + d.R * Config.RebirthPower)
-	local len = Config.PaperFor(d.E) * paper.Paper
+	local speed = Config.LaunchSpeed * powers[launches % #powers + 1] * Config.UpgradeMultiplier("Strength", d.S) * paper.Speed * (1 + d.R * Config.RebirthPower) / world.Difficulty
+	local len = Config.PaperFor(d.E) * paper.Paper / world.Difficulty
 	local run = RollSim.Run(RollSim.Options(Config, speed, len))
 	t += run.Duration + 7
-	local _, zone = Config.ZoneAt(run.Distance)
+	local _, zone = Config.ZoneAt(run.Distance, w)
 	d.Best = math.max(d.Best, run.Distance)
 	note("z" .. zone.Egg, "first " .. zone.Egg .. string.format(" (%.0f studs)", run.Distance))
-	local mult = petMult * paper.Sheets * (1 + d.R * Config.RebirthSheets) * (1 + pages * Config.IndexBonus)
+	local mult = petMult * paper.Sheets * (1 + d.R * Config.RebirthSheets) * (1 + pages * Config.IndexBonus) * world.Sheets
 	d.Sheets += math.floor((run.Distance * Config.SheetsPerStud + 3) * mult)
 	-- hatch the egg
 	t += 4

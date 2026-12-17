@@ -79,6 +79,11 @@ function Launch.StartCharge(player, index)
 		Remotes.Toast:FireClient(player, "That pad is busy, try another one!")
 		return
 	end
+	local world = Config.Worlds[pad.World or 1]
+	if data.Rebirths < world.Rebirths then
+		Remotes.Toast:FireClient(player, string.format("%s unlocks at %d rebirths!", world.Name, world.Rebirths))
+		return
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or (root.Position - pad.Stand.Position).Magnitude > 16 then
@@ -92,7 +97,7 @@ function Launch.StartCharge(player, index)
 	-- stand them on the pad, facing the track
 	character:PivotTo(pad.Stand)
 	freeze(player, true)
-	Remotes.Charge:FireClient(player, { Pad = index, Lane = pad.Lane })
+	Remotes.Charge:FireClient(player, { Pad = index, Lane = pad.Lane, World = pad.World or 1 })
 	task.delay(Config.MeterTimeout, function()
 		local a = active[player]
 		if a and a.Token == token and a.State == "Charging" then
@@ -126,12 +131,14 @@ local function award(player, a, run, grade)
 	if not data or not player.Parent then
 		return
 	end
+	local w = a.World or 1
 	local distance = math.floor(run.Distance * 10) / 10
-	local zoneIndex, zone = Config.ZoneAt(distance)
-	local stats = PlayerData.Stats(data)
+	local zoneIndex, zone = Config.ZoneAt(distance, w)
+	local stats = PlayerData.Stats(data, w)
 	local petBoost = stats.PetBoost
 	local sheets = math.floor((distance * Config.SheetsPerStud + (Config.GradeBonus[grade.Name] or 0)) * stats.Sheets)
-	local newRecord = distance > data.Best
+	local best = PlayerData.WorldBest(data, w)
+	local newRecord = distance > best
 	data.Sheets += sheets
 	data.Launches += 1
 	data.TotalDistance += distance
@@ -139,7 +146,12 @@ local function award(player, a, run, grade)
 		data.Perfects += 1
 	end
 	if newRecord then
-		data.Best = distance
+		if w == 1 then
+			data.Best = distance
+		else
+			data.Bests[tostring(w)] = distance
+		end
+		best = distance
 	end
 	data.Eggs[zone.Egg] = (data.Eggs[zone.Egg] or 0) + 1
 	PlayerData.Send(player)
@@ -148,7 +160,8 @@ local function award(player, a, run, grade)
 		Distance = distance,
 		Grade = grade.Name,
 		NewRecord = newRecord,
-		Best = data.Best,
+		Best = best,
+		World = w,
 		Egg = zone.Egg,
 		Zone = zoneIndex,
 		Sheets = sheets,
@@ -177,12 +190,13 @@ function Launch.Release(player, clientElapsed)
 	end
 	local position = Config.MeterPosition(t)
 	local grade = Config.Grade(math.abs(position - 0.5))
-	local stats = PlayerData.Stats(data)
+	local pad = pads[a.Pad]
+	a.World = pad.World or 1
+	local stats = PlayerData.Stats(data, a.World)
 	local speed = Launch.Speed(grade, stats.SpeedMultiplier)
 	local paper = stats.PaperLength
 	local run = RollSim.Run(RollSim.Options(Config, speed, paper))
 
-	local pad = pads[a.Pad]
 	a.State = "Rolling"
 	pad.State = "Rolling"
 	freeze(player, false)
@@ -193,6 +207,7 @@ function Launch.Release(player, clientElapsed)
 		UserId = player.UserId,
 		Pad = a.Pad,
 		Lane = pad.Lane,
+		World = a.World,
 		Speed = speed,
 		PaperLength = paper,
 		PaperType = data.Paper,

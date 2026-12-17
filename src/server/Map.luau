@@ -1,5 +1,6 @@
--- Builds World 1 (The Bathroom) when the server starts: the spawn plaza, 4 launch pads, the long track
--- with its egg zones, distance markers and giant bathroom stuff. It's built by code (not saved parts) so
+-- Builds every world when the server starts: World 1's spawn plaza, 4 launch pads per world, each world's
+-- long track with its egg zones, distance markers and giant themed stuff. Worlds sit side by side
+-- (Config.WorldSpacing apart on X); you travel between them from the Worlds menu. It's built by code (not saved parts) so
 -- changing Config (zone distances, track length...) moves everything to match.
 --
 -- Layout: you spawn on the plaza, walk onto a pad, and the roll launches from the launch line (Z = LaunchZ)
@@ -164,19 +165,148 @@ local function standingRoll(x, z, parent) -- a giant spare roll standing up
 	part({ Name = "SpareTube", Shape = Enum.PartType.Cylinder, Size = Vector3.new(14.2, 5, 5), CFrame = CFrame.new(x, T.FloorY + 7, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(185, 140, 90), Material = Enum.Material.Cardboard, Parent = parent })
 end
 
-function Map.Build()
-	local old = workspace:FindFirstChild("Map")
-	if old then
-		old:Destroy()
+-- ===== Themed decorations for the other worlds =====
+local function chandelier(x, z, parent) -- Mansion: a hanging crystal chandelier
+	local gold = Color3.fromRGB(255, 205, 70)
+	part({ Name = "Chain", Size = Vector3.new(0.6, 20, 0.6), CFrame = CFrame.new(x, T.FloorY + 50, z), Color = gold, Material = Enum.Material.Metal, CanCollide = false, Parent = parent })
+	part({ Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.5, 14, 14), CFrame = CFrame.new(x, T.FloorY + 39, z) * CFrame.Angles(0, 0, math.pi / 2), Color = gold, Material = Enum.Material.Metal, CanCollide = false, Parent = parent })
+	for k = 0, 5 do
+		local a = k * math.pi / 3
+		part({ Name = "Crystal", Shape = Enum.PartType.Ball, Size = Vector3.one * 2.2, CFrame = CFrame.new(x + math.cos(a) * 6, T.FloorY + 36.5, z + math.sin(a) * 6), Color = Color3.fromRGB(210, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, CanCollide = false, Parent = parent })
+		local flame = part({ Name = "Candle", Size = Vector3.new(0.8, 2, 0.8), CFrame = CFrame.new(x + math.cos(a) * 6, T.FloorY + 41, z + math.sin(a) * 6), Color = Color3.fromRGB(255, 220, 120), Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+		if k == 0 then
+			local light = Instance.new("PointLight")
+			light.Range = 30
+			light.Brightness = 1.5
+			light.Color = Color3.fromRGB(255, 220, 160)
+			light.Parent = flame
+		end
 	end
-	root = Instance.new("Folder")
-	root.Name = "Map"
+end
 
-	local decor = Instance.new("Folder")
-	decor.Name = "Decorations"
-	decor.Parent = root
+local function goldToilet(x, z, facing, parent) -- Mansion: a golden throne
+	local m = Instance.new("Folder")
+	toilet(x, z, facing, m)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "Water" and p.Name ~= "SeatHole" then
+			p.Color = Color3.fromRGB(255, 205, 60)
+			p.Material = Enum.Material.Metal
+		end
+	end
+	m.Parent = parent
+end
 
-	-- ===== Spawn plaza (bathroom tiles) =====
+local function painting(x, z, side, color, parent) -- Mansion: a framed painting on the wall
+	local frame = part({ Name = "Frame", Size = Vector3.new(1, 18, 26), CFrame = CFrame.new(x, T.FloorY + 26, z), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Metal, Parent = parent })
+	part({ Name = "Canvas", Size = Vector3.new(1.2, 14, 22), CFrame = frame.CFrame * CFrame.new(-side * 0.1, 0, 0), Color = color, Parent = parent })
+	-- a little duck portrait
+	part({ Name = "Portrait", Shape = Enum.PartType.Ball, Size = Vector3.one * 7, CFrame = frame.CFrame * CFrame.new(-side * 0.9, -1, 0), Color = Color3.fromRGB(255, 215, 40), Parent = parent })
+end
+
+local function pillar(x, z, color, parent) -- Mansion: a marble column
+	part({ Name = "Column", Shape = Enum.PartType.Cylinder, Size = Vector3.new(44, 7, 7), CFrame = CFrame.new(x, T.FloorY + 22, z) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Marble, Parent = parent })
+	part({ Name = "ColumnBase", Size = Vector3.new(10, 3, 10), CFrame = CFrame.new(x, T.FloorY + 1.5, z), Color = color, Material = Enum.Material.Marble, Parent = parent })
+	part({ Name = "ColumnTop", Size = Vector3.new(10, 3, 10), CFrame = CFrame.new(x, T.FloorY + 44, z), Color = color, Material = Enum.Material.Marble, Parent = parent })
+end
+
+local function pipe(x, z, parent) -- Sewer: a giant pipe pouring slime
+	local metal = Color3.fromRGB(95, 105, 95)
+	part({ Name = "Pipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(30, 12, 12), CFrame = CFrame.new(x, T.FloorY + 22, z), Color = metal, Material = Enum.Material.CorrodedMetal, Parent = parent })
+	part({ Name = "PipeRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 14, 14), CFrame = CFrame.new(x - math.sign(x - Map._ox) * 15, T.FloorY + 22, z), Color = Color3.fromRGB(70, 75, 70), Material = Enum.Material.CorrodedMetal, Parent = parent })
+	part({ Name = "SlimeFall", Size = Vector3.new(6, 22, 6), CFrame = CFrame.new(x - math.sign(x - Map._ox) * 15, T.FloorY + 11, z), Color = Color3.fromRGB(120, 255, 80), Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false, Parent = parent })
+	part({ Name = "Puddle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 22, 22), CFrame = CFrame.new(x - math.sign(x - Map._ox) * 15, T.FloorY + 0.2, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(110, 230, 70), Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false, Parent = parent })
+end
+
+local function barrel(x, z, parent) -- Sewer: a toxic barrel
+	part({ Name = "Barrel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(12, 8, 8), CFrame = CFrame.new(x, T.FloorY + 6, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(240, 200, 40), Material = Enum.Material.Metal, Parent = parent })
+	part({ Name = "Goo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7, 7), CFrame = CFrame.new(x, T.FloorY + 12.1, z) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(140, 255, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+end
+
+local function grate(x, z, parent) -- Sewer: a rusty floor grate with green glow
+	for k = -2, 2 do
+		part({ Name = "GrateBar", Size = Vector3.new(1, 0.4, 14), CFrame = CFrame.new(x + k * 2.6, T.FloorY + 0.1, z), Color = Color3.fromRGB(60, 55, 50), Material = Enum.Material.CorrodedMetal, CanCollide = false, Parent = parent })
+	end
+	part({ Name = "Glow", Size = Vector3.new(13, 0.1, 14), CFrame = CFrame.new(x, T.FloorY + 0.02, z), Color = Color3.fromRGB(90, 220, 60), Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+end
+
+local function planet(x, y, z, size, color, ring, parent) -- Space: a floating planet
+	part({ Name = "Planet", Shape = Enum.PartType.Ball, Size = Vector3.one * size, CFrame = CFrame.new(x, y, z), Color = color, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	if ring then
+		part({ Name = "PlanetRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, size * 1.8, size * 1.8), CFrame = CFrame.new(x, y, z) * CFrame.Angles(0.3, 0, math.pi / 2 + 0.3), Color = lighter(color, 0.4), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false, Parent = parent })
+	end
+end
+
+local function rocket(x, z, parent) -- Space: a toilet-paper rocket
+	local white = Color3.fromRGB(250, 250, 248)
+	part({ Name = "RocketBody", Shape = Enum.PartType.Cylinder, Size = Vector3.new(26, 9, 9), CFrame = CFrame.new(x, T.FloorY + 15, z) * CFrame.Angles(0, 0, math.pi / 2), Color = white, Material = Enum.Material.Fabric, Parent = parent })
+	part({ Name = "RocketNose", Shape = Enum.PartType.Ball, Size = Vector3.one * 9, CFrame = CFrame.new(x, T.FloorY + 28, z), Color = Color3.fromRGB(255, 90, 70), Parent = parent })
+	for k = 0, 2 do
+		local a = k * math.pi * 2 / 3
+		part({ Name = "Fin", Size = Vector3.new(1, 7, 5), CFrame = CFrame.new(x + math.cos(a) * 5, T.FloorY + 4, z + math.sin(a) * 5) * CFrame.Angles(0, -a, 0), Color = Color3.fromRGB(255, 90, 70), Parent = parent })
+	end
+	part({ Name = "Flame", Shape = Enum.PartType.Ball, Size = Vector3.new(6, 5, 6), CFrame = CFrame.new(x, T.FloorY + 1.5, z), Color = Color3.fromRGB(255, 170, 40), Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+end
+
+local function stars(ox, z0, z1, parent) -- Space: glowing stars in the sky
+	local rng = Random.new(42)
+	for _ = 1, 70 do
+		local x = ox + rng:NextNumber(-260, 260)
+		local z = rng:NextNumber(z0, z1)
+		local y = T.FloorY + rng:NextNumber(70, 200)
+		part({ Name = "Star", Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(1, 3), CFrame = CFrame.new(x, y, z), Color = Color3.fromRGB(255, 250, 220), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false, Parent = parent })
+	end
+end
+
+-- One giant thing beside the track at (x, z), picked by world theme and a counter
+local function themeDecor(theme, n, x, z, side, ox, parent)
+	local kind = n % 4
+	if theme == "Mansion" then
+		if kind == 1 then
+			goldToilet(x, z, side > 0 and -math.pi / 2 or math.pi / 2, parent)
+		elseif kind == 2 then
+			pillar(x, z, Color3.fromRGB(240, 235, 230), parent)
+		elseif kind == 3 then
+			painting(ox + side * (HALF + 81.4), z, side, n % 8 == 3 and Color3.fromRGB(60, 90, 160) or Color3.fromRGB(150, 40, 60), parent)
+			duck(x, z, 9, side > 0 and math.rad(-70) or math.rad(70), parent)
+		else
+			pillar(x, z, Color3.fromRGB(240, 235, 230), parent)
+		end
+		chandelier(ox, z, parent)
+	elseif theme == "Sewer" then
+		if kind == 1 or kind == 3 then
+			pipe(ox + side * (HALF + 68), z, parent)
+		elseif kind == 2 then
+			barrel(x, z, parent)
+			barrel(x + side * 10, z + 8, parent)
+		else
+			grate(x, z, parent)
+			duck(x, z + 14, 8, side > 0 and math.rad(-70) or math.rad(70), parent)
+		end
+	elseif theme == "Space" then
+		if kind == 1 then
+			rocket(x, z, parent)
+		elseif kind == 2 then
+			planet(x + side * 20, T.FloorY + 55, z, 30, n % 8 == 2 and Color3.fromRGB(255, 160, 90) or Color3.fromRGB(110, 170, 255), true, parent)
+		elseif kind == 3 then
+			toilet(x, z, side > 0 and -math.pi / 2 or math.pi / 2, parent)
+		else
+			planet(x + side * 30, T.FloorY + 80, z, 20, Color3.fromRGB(190, 120, 255), false, parent)
+		end
+	else
+		if kind == 1 then
+			toilet(x, z, side > 0 and -math.pi / 2 or math.pi / 2, parent)
+		elseif kind == 2 then
+			duck(x, z, 10 + (n % 3) * 3, side > 0 and math.rad(-70) or math.rad(70), parent)
+		elseif kind == 3 then
+			standingRoll(x, z, parent)
+		else
+			soap(x, z, n % 8 == 0 and Color3.fromRGB(150, 230, 190) or Color3.fromRGB(255, 170, 210), parent)
+		end
+	end
+end
+
+-- ===== World 1's spawn plaza (bathroom tiles) =====
+local function buildPlaza(decor)
 	local plazaZ0, plazaZ1 = -40, START
 	part({ Name = "Plaza", Size = Vector3.new(96, 1, plazaZ1 - plazaZ0), CFrame = CFrame.new(0, T.FloorY - 0.5, (plazaZ0 + plazaZ1) / 2), Color = Color3.fromRGB(225, 235, 245), Material = Enum.Material.Slate })
 	for i = -5, 5 do -- tile grout lines
@@ -219,36 +349,49 @@ function Map.Build()
 	standingRoll(38, -28, decor)
 	duck(-38, 30, 9, math.rad(140), decor)
 	soap(38, 30, Color3.fromRGB(255, 170, 210), decor)
+end
 
-	-- Title arch over the start of the track
-	for _, x in { -HALF - 3, HALF + 3 } do
-		part({ Name = "TitlePillar", Size = Vector3.new(4, 30, 4), CFrame = CFrame.new(x, T.FloorY + 15, START + 8), Color = Color3.fromRGB(250, 250, 248), Material = Enum.Material.Fabric })
+-- ===== The landing platform of worlds 2+ (where you arrive when you travel) =====
+local function buildLanding(w, world, ox, decor)
+	local z0, z1 = 0, START
+	part({ Name = "Landing", Size = Vector3.new(96, 1, z1 - z0 + 4), CFrame = CFrame.new(ox, T.FloorY - 0.5, (z0 + z1) / 2 - 2), Color = world.Ground, Material = world.Theme == "Space" and Enum.Material.Glass or Enum.Material.Slate, Parent = decor })
+	local back = part({ Name = "BackWall", Size = Vector3.new(96, 30, 2), CFrame = CFrame.new(ox, T.FloorY + 15, z0 - 5), Color = world.Wall, Parent = decor })
+	sign(back, string.upper(world.Name) .. "  |  x" .. world.Sheets .. " SHEETS", nil, Enum.NormalId.Back, Color3.fromRGB(255, 235, 120))
+	for _, x in { -49, 49 } do
+		part({ Name = "SideWall", Size = Vector3.new(2, 30, z1 - z0 + 4), CFrame = CFrame.new(ox + x, T.FloorY + 15, (z0 + z1) / 2 - 2), Color = world.Wall, Parent = decor })
 	end
-	local title = part({ Name = "Title", Size = Vector3.new(T.Width + 10, 8, 2), CFrame = CFrame.new(0, T.FloorY + 31, START + 8), Color = Color3.fromRGB(120, 200, 255) })
-	sign(title, Config.GameName, nil, Enum.NormalId.Front, Color3.fromRGB(255, 235, 120))
-	sign(title, "GO FOR THE SECRET EGG!", nil, Enum.NormalId.Back)
+	-- where travellers appear (facing the track)
+	local arrive = part({ Name = "Arrive" .. w, Size = Vector3.new(12, 0.2, 12), CFrame = CFrame.new(ox, T.FloorY + 0.1, 12), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false, Parent = decor })
+	Map.Arrivals[w] = arrive.CFrame * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.pi, 0)
+	-- title arch
+	for _, x in { -HALF - 3, HALF + 3 } do
+		part({ Name = "TitlePillar", Size = Vector3.new(4, 30, 4), CFrame = CFrame.new(ox + x, T.FloorY + 15, START + 8), Color = world.Wall, Parent = decor })
+	end
+	local title = part({ Name = "Title", Size = Vector3.new(T.Width + 10, 8, 2), CFrame = CFrame.new(ox, T.FloorY + 31, START + 8), Color = world.Zones[1].Color, Parent = decor })
+	sign(title, string.upper(world.Name), nil, Enum.NormalId.Front, Color3.fromRGB(255, 235, 120))
+	sign(title, "WORLD " .. w, nil, Enum.NormalId.Back)
+end
 
-	-- ===== Launch pads =====
-	local pads = Instance.new("Folder")
-	pads.Name = "Pads"
-	pads.Parent = root
-	local padColors = { Color3.fromRGB(255, 110, 110), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 210, 120), Color3.fromRGB(110, 160, 255) }
-	Map.Pads = {}
-	for i, x in T.Lanes do
+-- ===== One world's 4 launch pads =====
+local padColors = { Color3.fromRGB(255, 110, 110), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 210, 120), Color3.fromRGB(110, 160, 255) }
+local function buildPads(w, ox, folder)
+	for k, lx in T.Lanes do
+		local x = ox + lx
+		local i = (w - 1) * #T.Lanes + k
 		local pad = part({
 			Name = "Pad" .. i,
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(0.6, 10, 10),
 			CFrame = CFrame.new(x, T.FloorY + 0.3, START - 9) * CFrame.Angles(0, 0, math.pi / 2),
-			Color = padColors[i],
+			Color = padColors[k],
 			Material = Enum.Material.Neon,
-			Parent = pads,
+			Parent = folder,
 		})
-		local ring = part({ Name = "PadRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 11.5, 11.5), CFrame = pad.CFrame * CFrame.new(-0.15, 0, 0), Color = INK, Parent = pads })
+		local ring = part({ Name = "PadRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 11.5, 11.5), CFrame = pad.CFrame * CFrame.new(-0.15, 0, 0), Color = INK, Parent = folder })
 		ring.CanCollide = false
 		-- where the player stands while launching (facing the track)
 		local stand = CFrame.new(x, T.FloorY + 3, START - 9) * CFrame.Angles(0, math.pi, 0)
-		local promptPart = part({ Name = "Prompt" .. i, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(x, T.FloorY + 3, START - 9), Transparency = 1, CanCollide = false, CanQuery = false, Parent = pads })
+		local promptPart = part({ Name = "Prompt" .. i, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(x, T.FloorY + 3, START - 9), Transparency = 1, CanCollide = false, CanQuery = false, Parent = folder })
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Launch!"
 		prompt.ObjectText = "Toilet Paper"
@@ -257,101 +400,135 @@ function Map.Build()
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = promptPart
 		-- the roll waiting on the launch line
-		local display = Map.Roll(CFrame.new(x, T.FloorY + Config.RollRadius, START), Config.RollRadius, pads)
+		local display = Map.Roll(CFrame.new(x, T.FloorY + Config.RollRadius, START), Config.RollRadius, folder)
 		display.Name = "Display" .. i
-		local label = part({ Name = "PadSign" .. i, Size = Vector3.new(9, 2.4, 0.4), CFrame = CFrame.new(x, T.FloorY + 1.2, START - 14.5) * CFrame.Angles(0, math.pi, 0), Color = padColors[i], CanCollide = false, Parent = pads })
-		sign(label, "PAD " .. i, nil, Enum.NormalId.Front)
-		Map.Pads[i] = { Lane = x, Stand = stand, Prompt = prompt, Display = display }
+		local label = part({ Name = "PadSign" .. i, Size = Vector3.new(9, 2.4, 0.4), CFrame = CFrame.new(x, T.FloorY + 1.2, START - 14.5) * CFrame.Angles(0, math.pi, 0), Color = padColors[k], CanCollide = false, Parent = folder })
+		sign(label, "PAD " .. k, nil, Enum.NormalId.Front)
+		Map.Pads[i] = { Lane = x, Stand = stand, Prompt = prompt, Display = display, World = w }
 	end
 	-- the launch line
-	part({ Name = "LaunchLine", Size = Vector3.new(T.Width, 0.08, 1.2), CFrame = CFrame.new(0, T.FloorY + 0.04, START - Config.RollRadius - 0.6), Color = Color3.fromRGB(255, 70, 70), Material = Enum.Material.Neon, CanCollide = false })
+	part({ Name = "LaunchLine", Size = Vector3.new(T.Width, 0.08, 1.2), CFrame = CFrame.new(ox, T.FloorY + 0.04, START - Config.RollRadius - 0.6), Color = Color3.fromRGB(255, 70, 70), Material = Enum.Material.Neon, CanCollide = false, Parent = folder })
+end
 
-	-- ===== The track: one floor color per egg zone =====
+-- ===== One world's track: one floor color per egg zone, markers, decorations, end wall =====
+local function buildTrack(w, world, ox, decor)
 	local track = Instance.new("Folder")
-	track.Name = "Track"
+	track.Name = "Track" .. w
 	track.Parent = root
-	for i, zone in Config.Zones do
+	local zones = world.Zones
+	local material = world.Theme == "Mansion" and Enum.Material.Wood or world.Theme == "Sewer" and Enum.Material.Cobblestone or world.Theme == "Space" and Enum.Material.Glass or Enum.Material.SmoothPlastic
+	for i, zone in zones do
 		-- (a roll is "in" a zone once its middle passes the zone's line at START + From)
 		local z0 = i == 1 and START - Config.RollRadius - 1.2 or START + zone.From
-		local nextZone = Config.Zones[i + 1]
+		local nextZone = zones[i + 1]
 		local z1 = nextZone and START + nextZone.From or FINISH + 20
-		strip("Floor_" .. zone.Egg, 0, T.FloorY - 0.5, z0, z1, T.Width, 1, { Color = lighter(zone.Color, 0.35) }, track)
+		strip("Floor_" .. zone.Egg, ox, T.FloorY - 0.5, z0, z1, T.Width, 1, { Color = lighter(zone.Color, 0.35), Material = material }, track)
 		for _, x in { -14, 0, 14 } do
-			strip("LaneLine", x, T.FloorY + 0.03, z0, z1, 0.35, 0.06, { Color = lighter(zone.Accent, 0.4), CanCollide = false }, track)
+			strip("LaneLine", ox + x, T.FloorY + 0.03, z0, z1, 0.35, 0.06, { Color = lighter(zone.Accent, 0.4), CanCollide = false }, track)
 		end
 		for _, side in { -1, 1 } do
-			strip("Rail", side * (HALF + 1), T.FloorY + 1.5, z0, z1, 2, 3, { Color = zone.Accent }, track)
-			-- the bathroom floor beside the track
-			strip("SideFloor", side * (HALF + 2 + 40), T.FloorY - 0.6, z0, z1, 80, 1, { Color = lighter(zone.Color, 0.6), Material = Enum.Material.Slate }, track)
-			strip("Wall", side * (HALF + 84), T.FloorY + 30, z0, z1, 4, 60, { Color = lighter(zone.Accent, 0.55) }, track)
+			strip("Rail", ox + side * (HALF + 1), T.FloorY + 1.5, z0, z1, 2, 3, { Color = zone.Accent }, track)
+			-- the floor beside the track
+			local sideColor = w == 1 and lighter(zone.Color, 0.6) or world.Ground
+			strip("SideFloor", ox + side * (HALF + 2 + 40), T.FloorY - 0.6, z0, z1, 80, 1, { Color = sideColor, Material = w == 1 and Enum.Material.Slate or material }, track)
+			strip("Wall", ox + side * (HALF + 84), T.FloorY + 30, z0, z1, 4, 60, { Color = w == 1 and lighter(zone.Accent, 0.55) or world.Wall, Transparency = world.Theme == "Space" and 0.85 or 0 }, track)
 		end
 		if zone.From > 0 then
 			-- the gate into this zone, with its egg on top
-			local gz = START + zone.From - Config.RollRadius -- (so gz + RollRadius = the zone line)
-			part({ Name = "ZoneLine", Size = Vector3.new(T.Width, 0.1, 1.4), CFrame = CFrame.new(0, T.FloorY + 0.05, gz + Config.RollRadius), Color = zone.Accent, Material = Enum.Material.Neon, CanCollide = false, Parent = track })
+			local gz = START + zone.From
+			part({ Name = "ZoneLine", Size = Vector3.new(T.Width, 0.1, 1.4), CFrame = CFrame.new(ox, T.FloorY + 0.05, gz), Color = zone.Accent, Material = Enum.Material.Neon, CanCollide = false, Parent = track })
 			for _, side in { -1, 1 } do
-				part({ Name = "GatePillar", Size = Vector3.new(3, 24, 3), CFrame = CFrame.new(side * (HALF + 3), T.FloorY + 12, gz + Config.RollRadius), Color = zone.Accent, Parent = track })
+				part({ Name = "GatePillar", Size = Vector3.new(3, 24, 3), CFrame = CFrame.new(ox + side * (HALF + 3), T.FloorY + 12, gz), Color = zone.Accent, Parent = track })
 			end
-			local beam = part({ Name = "Gate_" .. zone.Egg, Size = Vector3.new(T.Width + 9, 6, 2), CFrame = CFrame.new(0, T.FloorY + 26, gz + Config.RollRadius), Color = zone.Color, Parent = track })
+			local beam = part({ Name = "Gate_" .. zone.Egg, Size = Vector3.new(T.Width + 9, 6, 2), CFrame = CFrame.new(ox, T.FloorY + 26, gz), Color = zone.Color, Parent = track })
 			local text = string.upper(zone.Egg) .. "  |  " .. zone.From .. " STUDS"
 			sign(beam, text, zone.Accent, Enum.NormalId.Front)
 			sign(beam, text, zone.Accent, Enum.NormalId.Back)
-			local egg = Map.Egg(CFrame.new(0, T.FloorY + 35, gz + Config.RollRadius), 8, zone.Color, track)
-			egg.Material = zone.Egg == "Diamond Egg" and Enum.Material.Glass or zone.Egg == "Secret Egg" and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			local egg = Map.Egg(CFrame.new(ox, T.FloorY + 35, gz), 8, zone.Color, track)
+			egg.Material = (zone.Egg == "Diamond Egg" or zone.Egg == "Chandelier Egg") and Enum.Material.Glass
+				or (zone.Egg == "Secret Egg" or zone.Egg == "Toxic Egg" or zone.Egg == "Black Hole Egg") and Enum.Material.Neon
+				or Enum.Material.SmoothPlastic
 			-- eggs sitting along the zone line
 			for _, side in { -1, 1 } do
-				Map.Egg(CFrame.new(side * (HALF + 11), T.FloorY + 3.4, gz + Config.RollRadius), 5, zone.Color, track).CanCollide = true
+				Map.Egg(CFrame.new(ox + side * (HALF + 11), T.FloorY + 3.4, gz), 5, zone.Color, track).CanCollide = true
 			end
 		end
 	end
 
-	-- ===== Distance markers: a line every 50 studs, a sign every 100 =====
-	local markers = Instance.new("Folder")
-	markers.Name = "Markers"
-	markers.Parent = root
+	-- distance markers: a line every 50 studs, a sign every 100
 	for d = 50, Config.TrackLength - 1, 50 do
 		local isZone = false
-		for _, zone in Config.Zones do
+		for _, zone in zones do
 			if zone.From == d then
 				isZone = true
 			end
 		end
-		local z = START + d + Config.RollRadius -- the roll's front edge
+		local z = START + d
 		if not isZone then
-			part({ Name = "Line" .. d, Size = Vector3.new(T.Width, 0.07, d % 100 == 0 and 0.8 or 0.4), CFrame = CFrame.new(0, T.FloorY + 0.035, z - Config.RollRadius), Color = WHITE, Transparency = d % 100 == 0 and 0.1 or 0.45, CanCollide = false, Parent = markers })
+			part({ Name = "Line" .. d, Size = Vector3.new(T.Width, 0.07, d % 100 == 0 and 0.8 or 0.4), CFrame = CFrame.new(ox, T.FloorY + 0.035, z), Color = WHITE, Transparency = d % 100 == 0 and 0.1 or 0.45, CanCollide = false, Parent = track })
 		end
 		if d % 100 == 0 then
 			for _, side in { -1, 1 } do
-				part({ Name = "SignPost", Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(side * (HALF + 6), T.FloorY + 3, z - Config.RollRadius), Color = Color3.fromRGB(190, 195, 205), Parent = markers })
-				local board = part({ Name = "Sign" .. d, Size = Vector3.new(8, 4, 0.4), CFrame = CFrame.new(side * (HALF + 6), T.FloorY + 7.5, z - Config.RollRadius), Color = WHITE, Parent = markers })
+				part({ Name = "SignPost", Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(ox + side * (HALF + 6), T.FloorY + 3, z), Color = Color3.fromRGB(190, 195, 205), Parent = track })
+				local board = part({ Name = "Sign" .. d, Size = Vector3.new(8, 4, 0.4), CFrame = CFrame.new(ox + side * (HALF + 6), T.FloorY + 7.5, z), Color = WHITE, Parent = track })
 				sign(board, tostring(d), Color3.fromRGB(60, 140, 255), Enum.NormalId.Front)
 			end
 		end
 	end
 
-	-- ===== Giant bathroom things beside the track =====
+	-- giant themed things beside the track
+	Map._ox = ox
 	local d, n = 80, 0
 	while d < Config.TrackLength - 40 do
 		n += 1
 		local side = n % 2 == 0 and 1 or -1
-		local x = side * (HALF + 28)
-		local z = START + d
-		local kind = n % 4
-		if kind == 1 then
-			toilet(x, z, side > 0 and -math.pi / 2 or math.pi / 2, decor)
-		elseif kind == 2 then
-			duck(x, z, 10 + (n % 3) * 3, side > 0 and math.rad(-70) or math.rad(70), decor)
-		elseif kind == 3 then
-			standingRoll(x, z, decor)
-		else
-			soap(x, z, n % 8 == 0 and Color3.fromRGB(150, 230, 190) or Color3.fromRGB(255, 170, 210), decor)
-		end
+		themeDecor(world.Theme, n, ox + side * (HALF + 28), START + d, side, ox, decor)
 		d += 110
+	end
+	if world.Theme == "Space" then
+		stars(ox, -40, FINISH, decor)
 	end
 
 	-- the end wall: no roll gets past this
-	local endWall = part({ Name = "EndWall", Size = Vector3.new(T.Width + 172, 60, 4), CFrame = CFrame.new(0, T.FloorY + 30, FINISH + Config.RollRadius + 2), Color = Color3.fromRGB(70, 40, 110) })
+	local endWall = part({ Name = "EndWall", Size = Vector3.new(T.Width + 172, 60, 4), CFrame = CFrame.new(ox, T.FloorY + 30, FINISH + Config.RollRadius + 2), Color = w == 1 and Color3.fromRGB(70, 40, 110) or world.Wall, Parent = track })
 	sign(endWall, "THE END... FOR NOW", nil, Enum.NormalId.Front, Color3.fromRGB(255, 235, 120))
+end
+
+function Map.Build()
+	local old = workspace:FindFirstChild("Map")
+	if old then
+		old:Destroy()
+	end
+	root = Instance.new("Folder")
+	root.Name = "Map"
+
+	local decor = Instance.new("Folder")
+	decor.Name = "Decorations"
+	decor.Parent = root
+
+	Map.Pads = {}
+	Map.Arrivals = { CFrame.new(0, T.FloorY + 3, 0) * CFrame.Angles(0, math.pi, 0) }
+	buildPlaza(decor)
+
+	-- World 1's title arch over the start of the track
+	for _, x in { -HALF - 3, HALF + 3 } do
+		part({ Name = "TitlePillar", Size = Vector3.new(4, 30, 4), CFrame = CFrame.new(x, T.FloorY + 15, START + 8), Color = Color3.fromRGB(250, 250, 248), Material = Enum.Material.Fabric })
+	end
+	local title = part({ Name = "Title", Size = Vector3.new(T.Width + 10, 8, 2), CFrame = CFrame.new(0, T.FloorY + 31, START + 8), Color = Color3.fromRGB(120, 200, 255) })
+	sign(title, Config.GameName, nil, Enum.NormalId.Front, Color3.fromRGB(255, 235, 120))
+	sign(title, "GO FOR THE SECRET EGG!", nil, Enum.NormalId.Back)
+
+	local pads = Instance.new("Folder")
+	pads.Name = "Pads"
+	pads.Parent = root
+	for w, world in Config.Worlds do
+		local ox = Config.WorldX(w)
+		if w > 1 then
+			buildLanding(w, world, ox, decor)
+		end
+		buildPads(w, ox, pads)
+		buildTrack(w, world, ox, decor)
+	end
 
 	root.Parent = workspace
 	return Map.Pads

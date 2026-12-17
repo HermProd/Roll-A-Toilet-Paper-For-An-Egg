@@ -152,12 +152,7 @@ function Hatch.Start(eggName, count)
 		return false
 	end
 	busy = true
-	local zone = nil
-	for i, z in Config.Zones do
-		if z.Egg == eggName then
-			zone = Config.Zones[i]
-		end
-	end
+	local zone = Config.EggZone(eggName)
 	overlay.Visible = true
 	flash.BackgroundTransparency = 1
 	local eggs = {}

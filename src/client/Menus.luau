@@ -175,8 +175,19 @@ end
 -- ===== Eggs =====
 local eggs = makePanel("Eggs", "MY EGGS", C.Purple)
 eggs.Size = UDim2.fromOffset(480, 500)
-local grid = UI.Make("Frame", { Name = "Grid", Position = UDim2.fromOffset(20, 72), Size = UDim2.new(1, -40, 0, 340), BackgroundTransparency = 1, ZIndex = 26, Parent = eggs })
-UI.Make("UIGridLayout", { CellSize = UDim2.fromOffset(136, 160), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+local grid = UI.Make("ScrollingFrame", {
+	Name = "Grid",
+	Position = UDim2.fromOffset(20, 72),
+	Size = UDim2.new(1, -40, 0, 340),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	ZIndex = 26,
+	Parent = eggs,
+})
+UI.Make("UIGridLayout", { CellSize = UDim2.fromOffset(128, 160), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 local eggNote = UI.Label({ Name = "Note", Position = UDim2.fromOffset(20, 420), Size = UDim2.new(1, -40, 0, 66), Text = "Roll farther to win rarer eggs, then hatch them into pets! Pets boost your Sheets.", TextColor3 = C.Ink, TextWrapped = true, ZIndex = 26, Parent = eggs })
 local defaultNote = eggNote.Text
 local eggCards = {}
@@ -189,7 +200,13 @@ local function showInside(eggName)
 	eggNote.Text = eggName .. ": " .. table.concat(parts, ", ")
 end
 
-for i, zone in Config.Zones do
+local eggWorld = {} -- [egg] = world number
+for w, world in Config.Worlds do
+	for _, zone in world.Zones do
+		eggWorld[zone.Egg] = w
+	end
+end
+for i, zone in Config.AllZones() do
 	local card = UI.Make("TextButton", { Name = zone.Egg, LayoutOrder = i, Text = "", AutoButtonColor = false, Selectable = false, BackgroundColor3 = zone.Color:Lerp(Color3.new(1, 1, 1), 0.7), ZIndex = 27, Parent = grid })
 	UI.Corner(card, 12)
 	UI.Stroke(card, 3)
@@ -226,8 +243,12 @@ refreshers.Eggs = function(data)
 	local owned = data and data.Eggs or {}
 	eggNote.Text = defaultNote
 	local focus = nil
+	local maxWorld = data and data.MaxWorld or 1
 	for egg, card in eggCards do
 		local n = owned[egg] or 0
+		local w = eggWorld[egg] or 1
+		-- eggs from worlds you haven't unlocked only show once you have one
+		card.Card.Visible = n > 0 or w <= maxWorld or w == maxWorld + 1
 		card.Hatch1.Visible = n > 0
 		card.Hatch3.Visible = n >= 3
 		card.Hatch1.Size = n >= 3 and UDim2.new(0.62, -8, 0, 40) or UDim2.new(1, -12, 0, 40)
@@ -241,8 +262,10 @@ refreshers.Eggs = function(data)
 			end
 		else
 			card.Icon.BackgroundColor3 = C.Grey
-			card.Name.Text = egg == "Secret Egg" and "???" or egg
-			card.Count.Text = "Roll " .. card.Zone.From .. "+ studs"
+			card.Name.Text = (egg == "Secret Egg" or w > maxWorld) and "???" or egg
+			card.Count.Text = w > maxWorld and ("World " .. w .. " egg")
+				or w > 1 and ("World " .. w .. ": " .. card.Zone.From .. "+")
+				or ("Roll " .. card.Zone.From .. "+ studs")
 			card.Count.TextColor3 = C.Grey
 		end
 	end
@@ -531,10 +554,10 @@ local indexList = UI.Make("ScrollingFrame", {
 	Parent = indexPanel,
 })
 UI.Make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = indexList })
-UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish ALL pages: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
+UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish every Bathroom page: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
 local indexSlots = {} -- [pet name] = { View, Name }
 local indexPages = {} -- [egg] = { Count }
-for i, zone in Config.Zones do
+for i, zone in Config.AllZones() do
 	local page = UI.Make("Frame", { Name = zone.Egg, LayoutOrder = i, Size = UDim2.new(1, -12, 0, 128), BackgroundColor3 = zone.Color:Lerp(C.White, 0.75), ZIndex = 27, Parent = indexList })
 	UI.Corner(page, 12)
 	local title = UI.Label({ Name = "Title", Position = UDim2.fromOffset(12, 4), Size = UDim2.new(0.6, 0, 0, 26), Text = string.upper(zone.Egg), TextColor3 = zone.Accent, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 28, Parent = page })
@@ -554,7 +577,7 @@ end
 refreshers.Index = function(data)
 	local index = data and data.Index or {}
 	local pages, _, found, total = Config.IndexProgress(index)
-	indexInfo.Text = string.format("Found %d/%d pets   |   Pages done %d/%d   |   Bonus +%d%% Sheets", found, total, pages, #Config.Zones, math.floor(pages * Config.IndexBonus * 100 + 0.5))
+	indexInfo.Text = string.format("Found %d/%d pets   |   Pages done %d/%d   |   Bonus +%d%% Sheets", found, total, pages, #Config.AllZones(), math.floor(pages * Config.IndexBonus * 100 + 0.5))
 	for name, slot in indexSlots do
 		local got = index[name] == true
 		-- pets you haven't found are black shadows

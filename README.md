@@ -66,6 +66,26 @@ RollSim, so every screen agrees with the server).
 Almost every number is in `src/shared/Config.luau`: meter speed, grade zones, roll physics, upgrade prices,
 egg zone distances and sounds.
 
+## Phase 5: worlds
+
+Rebirth to unlock new worlds (the WORLDS button under Rebirth). Each one has its own track, 3 new eggs and
+12 new pets. Rolling is harder there, but every Sheet is worth more.
+
+| World | Unlocks at | Rolls | Sheets | Eggs |
+|---|---|---|---|---|
+| 1. The Bathroom | start | normal | x1 | Basic, Bathroom, Golden, Rainbow, Diamond, Secret |
+| 2. The Mansion | 3 rebirths | 3x harder | x3 | Mansion, Chandelier (700), Royal (1800) |
+| 3. The Sewer | 6 rebirths | 8x harder | x10 | Sewer, Slime (700), Toxic (1800) |
+| 4. Space Bathroom | 10 rebirths | 24x harder | x40 | Rocket, Galaxy (700), Black Hole (1800) |
+
+- Each world has its own best distance and its own look: gold toilets, pillars and chandeliers in the Mansion;
+  pipes, slime and toxic barrels in the Sewer; rockets, planets and stars in Space. The sky changes too.
+- You come back to the world you were in when you rejoin or respawn.
+- The index now has 15 pages (60 pets). Finishing the 6 Bathroom pages still gives SECRET paper.
+- 3 new goals for reaching each world.
+- Balance check (pretend player): World 2 after ~50 min, World 3 after ~2.5 h, World 4 after ~10 h.
+  Change the numbers in Config.Worlds.
+
 ## Files
 
 ```
@@ -89,6 +109,7 @@ src/server/Rewards.luau      <- daily rewards, achievements, codes, boosts
 src/server/Purchases.luau    <- Robux passes and products
 src/server/Leaderboards.luau <- the global boards
 src/client/Extras.luau       <- Daily, Goals, Shop, Settings menus + boost timers
+src/client/Worlds.luau       <- the Worlds menu (travel) + each world's sky
 tools/sim/                   <- a fake Roblox for testing the scripts without Studio
 ```
 
@@ -103,5 +124,5 @@ API Services**.
 ## Tests (for Claude)
 
 ```bash
-python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, balance)
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, test_extras, test_worlds, balance)
 ```

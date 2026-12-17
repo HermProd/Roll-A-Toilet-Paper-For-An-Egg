@@ -94,7 +94,7 @@ function Pets.Hatch(player, egg, count)
 	end
 	local hatched = {}
 	local luck = PlayerData.Stats(data).Luck
-	local pagesBefore = Config.IndexProgress(data.Index)
+	local pagesBefore, allBefore = Config.IndexProgress(data.Index)
 	for _ = 1, count do
 		local pet = Pets.Roll(egg, nil, luck)
 		local gold = rng:NextNumber() < Config.GoldChance
@@ -112,13 +112,17 @@ function Pets.Hatch(player, egg, count)
 	end
 	-- index rewards
 	local pagesAfter, allDone = Config.IndexProgress(data.Index)
+	local bathroomDone = Config.WorldIndexDone(data.Index, 1)
 	local notes = {}
 	if pagesAfter > pagesBefore then
 		table.insert(notes, "Index page complete! +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever")
 	end
-	if allDone and not data.Papers.Secret then
+	if bathroomDone and not data.Papers.Secret then
 		data.Papers.Secret = true
-		table.insert(notes, "You completed the WHOLE index! You unlocked SECRET paper!")
+		table.insert(notes, "You found every Bathroom pet! You unlocked SECRET paper!")
+	end
+	if allDone and not allBefore then
+		table.insert(notes, "You completed the WHOLE index in every world! LEGEND!")
 	end
 	changed(player, data)
 	task.delay(3, Rewards.CheckAchievements, player) -- (after the hatch show)

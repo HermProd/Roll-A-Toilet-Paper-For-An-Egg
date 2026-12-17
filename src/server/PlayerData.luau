@@ -43,11 +43,33 @@ local function newData()
 		Passes = {}, -- [pass key] = true (game passes they own)
 		Settings = { Sfx = true, OtherPets = true, OtherRolls = true },
 		Receipts = {}, -- Robux purchase IDs already given (so nothing is given twice)
+		World = 1, -- the world they're in (they come back to it when they rejoin)
+		MaxWorld = 1, -- the furthest world unlocked
+		Bests = {}, -- ["2"] = longest run in world 2... (world 1 is Best)
 	}
 end
 
 function PlayerData.PetSlots(data)
 	return Config.PetSlots + ((data.Passes and data.Passes.PetSlots) and Config.ExtraPetSlots or 0)
+end
+
+-- How many worlds their rebirths have unlocked
+function PlayerData.UnlockedWorlds(data)
+	local n = 1
+	for w, world in Config.Worlds do
+		if data.Rebirths >= world.Rebirths then
+			n = math.max(n, w)
+		end
+	end
+	return n
+end
+
+-- Longest run in a world
+function PlayerData.WorldBest(data, w)
+	if w == 1 then
+		return data.Best
+	end
+	return data.Bests[tostring(w)] or 0
 end
 
 -- Fills in anything missing or broken (old saves, bad data)
@@ -105,6 +127,19 @@ local function normalize(data)
 		end
 	end
 	data.Papers = papers
+	data.World = math.floor(tonumber(data.World) or 1)
+	if not Config.Worlds[data.World] or data.Rebirths < Config.Worlds[data.World].Rebirths then
+		data.World = 1
+	end
+	data.MaxWorld = PlayerData.UnlockedWorlds(data)
+	local bests = {}
+	for key, value in data.Bests do
+		local w = tonumber(key)
+		if w and Config.Worlds[w] and type(value) == "number" and value == value then
+			bests[tostring(w)] = math.max(0, value :: number)
+		end
+	end
+	data.Bests = bests
 	if not papers[data.Paper] then
 		data.Paper = "Basic White"
 	end
@@ -207,7 +242,9 @@ function PlayerData.BoostLeft(data, kind)
 end
 
 -- Everything that makes a player stronger, combined (pets, paper type, rebirths, index, upgrades)
-function PlayerData.Stats(data)
+-- (world = the world they're launching in; defaults to the one they're in)
+function PlayerData.Stats(data, world)
+	local w = Config.Worlds[world or data.World] or Config.Worlds[1]
 	local paper = Config.PaperType(data.Paper)
 	local pages = Config.IndexProgress(data.Index)
 	local pets = PlayerData.PetMultiplier(data)
@@ -221,10 +258,11 @@ function PlayerData.Stats(data)
 		RebirthSheets = rebirthSheets,
 		IndexSheets = indexSheets,
 		PaperSheets = paper.Sheets,
-		Sheets = pets * paper.Sheets * rebirthSheets * indexSheets * passSheets * boostSheets, -- total Sheets multiplier
-		-- launch speed = LaunchSpeed x grade power x SpeedMultiplier
-		SpeedMultiplier = Config.UpgradeMultiplier("Strength", data.Strength) * paper.Speed * (1 + data.Rebirths * Config.RebirthPower),
-		PaperLength = Config.PaperFor(data.Endurance) * paper.Paper,
+		WorldSheets = w.Sheets,
+		Sheets = pets * paper.Sheets * rebirthSheets * indexSheets * passSheets * boostSheets * w.Sheets, -- total Sheets multiplier
+		-- launch speed = LaunchSpeed x grade power x SpeedMultiplier (harder worlds slow you down)
+		SpeedMultiplier = Config.UpgradeMultiplier("Strength", data.Strength) * paper.Speed * (1 + data.Rebirths * Config.RebirthPower) / w.Difficulty,
+		PaperLength = Config.PaperFor(data.Endurance) * paper.Paper / w.Difficulty,
 		Luck = luck,
 		IndexPages = pages,
 	}
@@ -267,6 +305,9 @@ function PlayerData.Send(player)
 		TotalDistance = data.TotalDistance,
 		DailyReady = PlayerData.DailyReady and PlayerData.DailyReady(data) or false,
 		DailyStreak = data.Daily.Streak,
+		World = data.World,
+		MaxWorld = data.MaxWorld,
+		Bests = data.Bests,
 	})
 	-- the leaderboard (Tab / the player list)
 	local stats = player:FindFirstChild("leaderstats")
@@ -284,5 +325,7 @@ function PlayerData.Send(player)
 	stats.Sheets.Value = math.min(data.Sheets, 2 ^ 53)
 	stats.Rebirths.Value = data.Rebirths
 end
+
+PlayerData._normalize = normalize -- (for tests)
 
 return PlayerData

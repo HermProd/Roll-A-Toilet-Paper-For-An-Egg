@@ -66,6 +66,38 @@ local Config = {
 	-- each launch pad has its own lane (X), and the track floor's top is at FloorY.
 	Track = { LaunchZ = 60, FloorY = 0.5, Width = 56, Lanes = { -21, -7, 7, 21 } },
 
+	-- ===== Worlds =====
+	-- Each world has its own track (built WorldSpacing studs to the side of the last one) with its own
+	-- egg zones. Rolling is harder there (launch speed and paper are divided by Difficulty) but every Sheet
+	-- is worth more (Sheets multiplier). Unlock a world by reaching that many rebirths.
+	-- World 1's zones are the Zones list above.
+	WorldSpacing = 400,
+	Worlds = {
+		{ Name = "The Bathroom", Rebirths = 0, Difficulty = 1, Sheets = 1, Theme = "Bathroom",
+			Ground = Color3.fromRGB(225, 235, 245), Wall = Color3.fromRGB(175, 215, 240) },
+		{ Name = "The Mansion", Rebirths = 3, Difficulty = 3, Sheets = 3, Theme = "Mansion",
+			Ground = Color3.fromRGB(120, 70, 45), Wall = Color3.fromRGB(110, 30, 45),
+			Zones = {
+				{ Egg = "Mansion Egg", From = 0, Color = Color3.fromRGB(170, 40, 60), Accent = Color3.fromRGB(255, 200, 60) },
+				{ Egg = "Chandelier Egg", From = 700, Color = Color3.fromRGB(200, 240, 255), Accent = Color3.fromRGB(255, 220, 120) },
+				{ Egg = "Royal Egg", From = 1800, Color = Color3.fromRGB(120, 50, 170), Accent = Color3.fromRGB(255, 210, 60) },
+			} },
+		{ Name = "The Sewer", Rebirths = 6, Difficulty = 8, Sheets = 10, Theme = "Sewer",
+			Ground = Color3.fromRGB(70, 80, 60), Wall = Color3.fromRGB(90, 95, 85),
+			Zones = {
+				{ Egg = "Sewer Egg", From = 0, Color = Color3.fromRGB(120, 125, 110), Accent = Color3.fromRGB(150, 200, 70) },
+				{ Egg = "Slime Egg", From = 700, Color = Color3.fromRGB(110, 230, 90), Accent = Color3.fromRGB(40, 150, 50) },
+				{ Egg = "Toxic Egg", From = 1800, Color = Color3.fromRGB(190, 255, 50), Accent = Color3.fromRGB(110, 60, 160) },
+			} },
+		{ Name = "Space Bathroom", Rebirths = 10, Difficulty = 24, Sheets = 40, Theme = "Space",
+			Ground = Color3.fromRGB(30, 30, 50), Wall = Color3.fromRGB(20, 15, 40),
+			Zones = {
+				{ Egg = "Rocket Egg", From = 0, Color = Color3.fromRGB(230, 235, 250), Accent = Color3.fromRGB(255, 120, 40) },
+				{ Egg = "Galaxy Egg", From = 700, Color = Color3.fromRGB(150, 80, 255), Accent = Color3.fromRGB(80, 220, 255) },
+				{ Egg = "Black Hole Egg", From = 1800, Color = Color3.fromRGB(40, 25, 60), Accent = Color3.fromRGB(200, 80, 255) },
+			} },
+	},
+
 	-- ===== Paper types (bought once with Sheets, kept forever, even after rebirth) =====
 	-- Equip one at a time. Speed/Paper multiply launch speed and how much paper is on the roll, Sheets
 	-- multiplies money, Luck makes rarer pets more likely when hatching (x2 luck = about twice the chance of the rarest pet).
@@ -143,6 +175,45 @@ local Config = {
 		{ Name = "Void Plunger", Egg = "Secret Egg", Chance = 30, Boost = 6, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(40, 20, 60), Accent = Color3.fromRGB(255, 60, 200) },
 		{ Name = "Cosmic Toilet Titan", Egg = "Secret Egg", Chance = 9.5, Boost = 10, Rarity = "Secret", Shape = "Cube", Color = Color3.fromRGB(80, 60, 200), Accent = Color3.fromRGB(255, 255, 255) },
 		{ Name = "The Golden Throne", Egg = "Secret Egg", Chance = 0.5, Boost = 25, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(255, 215, 0), Accent = Color3.fromRGB(255, 60, 120) },
+		-- ===== World 2: The Mansion =====
+		{ Name = "Butler Bunny", Egg = "Mansion Egg", Chance = 55, Boost = 3, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(245, 245, 245), Accent = Color3.fromRGB(30, 30, 35) },
+		{ Name = "Velvet Cat", Egg = "Mansion Egg", Chance = 30, Boost = 3.6, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(140, 20, 40), Accent = Color3.fromRGB(255, 200, 60) },
+		{ Name = "Golden Faucet", Egg = "Mansion Egg", Chance = 13, Boost = 4.5, Rarity = "Epic", Shape = "Cube", Color = Color3.fromRGB(255, 200, 60), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Marble Throne Pup", Egg = "Mansion Egg", Chance = 2, Boost = 7, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(235, 230, 225), Accent = Color3.fromRGB(255, 200, 60) },
+		{ Name = "Crystal Duck", Egg = "Chandelier Egg", Chance = 55, Boost = 4.5, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(200, 240, 255), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Candle Blob", Egg = "Chandelier Egg", Chance = 30, Boost = 5.5, Rarity = "Epic", Shape = "Blob", Color = Color3.fromRGB(255, 220, 150), Accent = Color3.fromRGB(255, 140, 40) },
+		{ Name = "Chandelier Owl", Egg = "Chandelier Egg", Chance = 13, Boost = 7, Rarity = "Legendary", Shape = "Blob", Color = Color3.fromRGB(255, 235, 170), Accent = Color3.fromRGB(180, 230, 255) },
+		{ Name = "Bling Bear", Egg = "Chandelier Egg", Chance = 2, Boost = 11, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(255, 215, 80), Accent = Color3.fromRGB(150, 240, 255) },
+		{ Name = "Royal Corgi", Egg = "Royal Egg", Chance = 55, Boost = 7, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(240, 170, 90), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Crown Roll", Egg = "Royal Egg", Chance = 30, Boost = 9, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(250, 250, 248), Accent = Color3.fromRGB(255, 200, 40) },
+		{ Name = "Duke of Flush", Egg = "Royal Egg", Chance = 13, Boost = 13, Rarity = "Secret", Shape = "Cube", Color = Color3.fromRGB(110, 40, 160), Accent = Color3.fromRGB(255, 210, 60) },
+		{ Name = "Emperor Plunger", Egg = "Royal Egg", Chance = 2, Boost = 22, Rarity = "Secret", Shape = "Duck", Color = Color3.fromRGB(150, 20, 30), Accent = Color3.fromRGB(255, 215, 0) },
+		-- ===== World 3: The Sewer =====
+		{ Name = "Pipe Rat", Egg = "Sewer Egg", Chance = 55, Boost = 10, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(130, 130, 140), Accent = Color3.fromRGB(255, 160, 180) },
+		{ Name = "Sludge Blob", Egg = "Sewer Egg", Chance = 30, Boost = 12, Rarity = "Epic", Shape = "Blob", Color = Color3.fromRGB(110, 120, 60), Accent = Color3.fromRGB(160, 200, 60) },
+		{ Name = "Grate Gator", Egg = "Sewer Egg", Chance = 13, Boost = 15, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(70, 140, 60), Accent = Color3.fromRGB(200, 230, 120) },
+		{ Name = "Manhole Monster", Egg = "Sewer Egg", Chance = 2, Boost = 24, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(80, 80, 90), Accent = Color3.fromRGB(255, 80, 80) },
+		{ Name = "Slime Pup", Egg = "Slime Egg", Chance = 55, Boost = 15, Rarity = "Epic", Shape = "Bear", Color = Color3.fromRGB(120, 230, 80), Accent = Color3.fromRGB(40, 140, 40) },
+		{ Name = "Goo Duck", Egg = "Slime Egg", Chance = 30, Boost = 18, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(150, 255, 120), Accent = Color3.fromRGB(60, 180, 60) },
+		{ Name = "Drip Cube", Egg = "Slime Egg", Chance = 13, Boost = 24, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(100, 220, 120), Accent = Color3.fromRGB(220, 255, 200) },
+		{ Name = "Slime King", Egg = "Slime Egg", Chance = 2, Boost = 38, Rarity = "Legendary", Shape = "Blob", Color = Color3.fromRGB(90, 255, 90), Accent = Color3.fromRGB(255, 215, 0) },
+		{ Name = "Toxic Roll", Egg = "Toxic Egg", Chance = 55, Boost = 24, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(170, 255, 60), Accent = Color3.fromRGB(40, 60, 20) },
+		{ Name = "Radioactive Rat", Egg = "Toxic Egg", Chance = 30, Boost = 30, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(120, 255, 60), Accent = Color3.fromRGB(255, 240, 60) },
+		{ Name = "Biohazard Blob", Egg = "Toxic Egg", Chance = 13, Boost = 45, Rarity = "Secret", Shape = "Blob", Color = Color3.fromRGB(200, 255, 40), Accent = Color3.fromRGB(30, 30, 30) },
+		{ Name = "Sewer Kraken", Egg = "Toxic Egg", Chance = 2, Boost = 75, Rarity = "Secret", Shape = "Cube", Color = Color3.fromRGB(110, 60, 160), Accent = Color3.fromRGB(120, 255, 60) },
+		-- ===== World 4: Space Bathroom =====
+		{ Name = "Astro Duck", Egg = "Rocket Egg", Chance = 55, Boost = 35, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(240, 240, 255), Accent = Color3.fromRGB(255, 120, 40) },
+		{ Name = "Moon Roll", Egg = "Rocket Egg", Chance = 30, Boost = 42, Rarity = "Epic", Shape = "Roll", Color = Color3.fromRGB(200, 200, 210), Accent = Color3.fromRGB(120, 120, 140) },
+		{ Name = "Comet Pup", Egg = "Rocket Egg", Chance = 13, Boost = 55, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(120, 200, 255), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "UFO Cube", Egg = "Rocket Egg", Chance = 2, Boost = 85, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(160, 170, 190), Accent = Color3.fromRGB(120, 255, 120) },
+		{ Name = "Star Blob", Egg = "Galaxy Egg", Chance = 55, Boost = 55, Rarity = "Legendary", Shape = "Blob", Color = Color3.fromRGB(255, 240, 120), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Nebula Bear", Egg = "Galaxy Egg", Chance = 30, Boost = 68, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(170, 90, 255), Accent = Color3.fromRGB(255, 120, 220) },
+		{ Name = "Galaxy Roll", Egg = "Galaxy Egg", Chance = 13, Boost = 90, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(60, 40, 140), Accent = Color3.fromRGB(120, 220, 255) },
+		{ Name = "Saturn Duck", Egg = "Galaxy Egg", Chance = 2, Boost = 140, Rarity = "Secret", Shape = "Duck", Color = Color3.fromRGB(255, 210, 140), Accent = Color3.fromRGB(200, 140, 80) },
+		{ Name = "Void Cube", Egg = "Black Hole Egg", Chance = 55, Boost = 90, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(25, 20, 35), Accent = Color3.fromRGB(170, 80, 255) },
+		{ Name = "Quasar Bear", Egg = "Black Hole Egg", Chance = 30, Boost = 115, Rarity = "Secret", Shape = "Bear", Color = Color3.fromRGB(40, 40, 80), Accent = Color3.fromRGB(120, 240, 255) },
+		{ Name = "Cosmic Plunger", Egg = "Black Hole Egg", Chance = 13, Boost = 170, Rarity = "Secret", Shape = "Duck", Color = Color3.fromRGB(90, 40, 200), Accent = Color3.fromRGB(255, 80, 220) },
+		{ Name = "The Final Flush", Egg = "Black Hole Egg", Chance = 2, Boost = 300, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(10, 10, 15), Accent = Color3.fromRGB(255, 255, 255) },
 	},
 
 	-- ===== Boosts (timed, from daily rewards, codes and the shop) =====
@@ -186,6 +257,9 @@ local Config = {
 		{ Id = "Rebirth1", Name = "Born Again", Stat = "Rebirths", Goal = 1, Reward = { Boost = "Sheets", Minutes = 15 } },
 		{ Id = "Rebirth5", Name = "Reroll", Stat = "Rebirths", Goal = 5, Reward = { Eggs = { ["Diamond Egg"] = 3 } } },
 		{ Id = "Rebirth10", Name = "Infinite Paper", Stat = "Rebirths", Goal = 10, Reward = { Eggs = { ["Secret Egg"] = 3 } } },
+		{ Id = "World2", Name = "Fancy Flusher", Stat = "MaxWorld", Goal = 2, Reward = { Eggs = { ["Mansion Egg"] = 3 } } },
+		{ Id = "World3", Name = "Down The Drain", Stat = "MaxWorld", Goal = 3, Reward = { Eggs = { ["Slime Egg"] = 3 } } },
+		{ Id = "World4", Name = "Flushed Into Space", Stat = "MaxWorld", Goal = 4, Reward = { Eggs = { ["Galaxy Egg"] = 3 } } },
 		{ Id = "Distance10k", Name = "Marathon", Stat = "TotalDistance", Goal = 10000, Reward = { Sheets = 60 } },
 		{ Id = "Distance100k", Name = "Around The World", Stat = "TotalDistance", Goal = 100000, Reward = { Boost = "Sheets", Minutes = 30 } },
 	},
@@ -274,6 +348,17 @@ function Config.RollScaleFor(paperLength)
 	return math.clamp(math.sqrt(paperLength / Config.PaperLength), 1, 2)
 end
 
+-- Every egg zone in every world, in order
+function Config.AllZones()
+	local list = {}
+	for _, world in Config.Worlds do
+		for _, zone in world.Zones do
+			table.insert(list, zone)
+		end
+	end
+	return list
+end
+
 function Config.Pet(name)
 	for _, pet in Config.Pets do
 		if pet.Name == name then
@@ -331,7 +416,7 @@ end
 -- Which egg pages of the index are complete (all pets hatched) -> count, all done?
 function Config.IndexProgress(index)
 	local complete, found, total = 0, 0, #Config.Pets
-	for _, zone in Config.Zones do
+	for _, zone in Config.AllZones() do
 		local all = true
 		for _, pet in Config.PetsIn(zone.Egg) do
 			if index and index[pet.Name] then
@@ -347,15 +432,47 @@ function Config.IndexProgress(index)
 	return complete, found == total, found, total
 end
 
--- The egg zone a distance lands in (index, zone)
-function Config.ZoneAt(distance)
+-- Has this index found every pet in one world's eggs?
+function Config.WorldIndexDone(index, w)
+	for _, zone in Config.Worlds[w].Zones do
+		for _, pet in Config.PetsIn(zone.Egg) do
+			if not (index and index[pet.Name]) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- The egg zone a distance lands in, in a world (index, zone)
+function Config.ZoneAt(distance, world)
+	local zones = Config.Worlds[world or 1].Zones
 	local index = 1
-	for i, zone in Config.Zones do
+	for i, zone in zones do
 		if distance >= zone.From then
 			index = i
 		end
 	end
-	return index, Config.Zones[index]
+	return index, zones[index]
 end
+
+-- An egg's zone and world
+function Config.EggZone(egg)
+	for w, world in Config.Worlds do
+		for _, zone in world.Zones do
+			if zone.Egg == egg then
+				return zone, w
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- Where world w's track sits (X of its middle)
+function Config.WorldX(w)
+	return (w - 1) * Config.WorldSpacing
+end
+
+Config.Worlds[1].Zones = Config.Zones
 
 return Config

@@ -205,7 +205,9 @@ local function showProfile(profile)
 		sheetsText.Text = UI.Short(target)
 	end
 	shownSheets = target
-	bestText.Text = "BEST: " .. UI.Studs(profile.Best or 0) .. " studs"
+	local w = profile.World or 1
+	local best = w == 1 and (profile.Best or 0) or (profile.Bests and profile.Bests[tostring(w)] or 0)
+	bestText.Text = (w == 1 and "BEST: " or string.upper(Config.Worlds[w].Name) .. " BEST: ") .. UI.Studs(best) .. " studs"
 	local mult = profile.Stats and profile.Stats.Sheets or 1
 	multText.Text = mult > 1.001 and ("x" .. (mult < 100 and string.format("%.1f", mult) or UI.Short(mult)) .. " Sheets") or ""
 end
@@ -231,10 +233,12 @@ function Hud.Update(distance, speed, paperLeft, finished)
 	speedText.Text = finished and "STOPPED!" or string.format("%d studs/sec", math.floor(speed + 0.5))
 	paperFill.Size = UDim2.fromScale(paperLeft, 1)
 	paperText.Text = paperLeft > 0 and "PAPER LEFT" or "OUT OF PAPER!"
-	local zoneIndex = Config.ZoneAt(distance)
+	local w = Net.Data and Net.Data.World or 1
+	local zones = Config.Worlds[w].Zones
+	local zoneIndex = Config.ZoneAt(distance, w)
 	if zoneIndex > currentZone then
 		currentZone = zoneIndex
-		local zone = Config.Zones[zoneIndex]
+		local zone = zones[zoneIndex]
 		zonePopup.Text = string.upper(zone.Egg) .. " ZONE!"
 		zonePopup.TextColor3 = zone.Color
 		zonePopup.TextTransparency = 0
@@ -246,13 +250,13 @@ function Hud.Update(distance, speed, paperLeft, finished)
 			end
 		end)
 	end
-	local nextZone = Config.Zones[zoneIndex + 1]
+	local nextZone = zones[zoneIndex + 1]
 	if nextZone then
 		nextText.Text = "Next: " .. nextZone.Egg .. " in " .. math.ceil(nextZone.From - distance) .. " studs"
 		nextText.TextColor3 = nextZone.Color
 	else
 		nextText.Text = "You reached the last zone!"
-		nextText.TextColor3 = Config.Zones[#Config.Zones].Accent
+		nextText.TextColor3 = zones[#zones].Accent
 	end
 	if finished then
 		running = false

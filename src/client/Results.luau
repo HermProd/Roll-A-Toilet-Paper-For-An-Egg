@@ -87,7 +87,8 @@ function Results.Show(result)
 	gradeText.TextColor3 = grade.Color
 	distanceText.Text = UI.Studs(result.Distance) .. " studs"
 	recordText.Visible = result.NewRecord == true
-	local zone = Config.Zones[result.Zone] or Config.Zones[1]
+	local zones = Config.Worlds[result.World or 1].Zones
+	local zone = zones[result.Zone] or zones[1]
 	eggIcon.BackgroundColor3 = zone.Color
 	eggBox.BackgroundColor3 = zone.Color:Lerp(Color3.new(1, 1, 1), 0.7)
 	eggName.Text = result.Egg
