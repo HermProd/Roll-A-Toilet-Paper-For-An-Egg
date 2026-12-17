@@ -37,11 +37,12 @@ local Config = {
 	-- Each level adds PerLevel to the multiplier (level 1 = x1). Price = BaseCost x Growth^(level-1).
 	--   Strength: launch speed x multiplier.  Endurance: paper on the roll x multiplier (it rolls longer
 	--   before it's just the tube, and the roll looks bigger).
-	-- Tuned (with tools/sim) so a player who keeps upgrading reaches: Bathroom on launch 2, Golden ~1 min,
-	-- Rainbow ~3 min, Diamond ~7 min, Secret ~1 hour (more ways to get stronger come with pets and rebirths).
+	-- Tuned with tools/sim/balance.luau (a pretend player who plays well, with pets, paper and rebirths):
+	-- Golden egg ~2 min, Diamond ~9 min, 1st rebirth ~23 min, Secret egg ~30 min, Radioactive paper
+	-- ~1h20, Alien paper ~3h, Cosmic paper 8h+. Real players are slower.
 	Upgrades = {
-		{ Id = "Strength", Name = "STRENGTH", About = "Throw your roll harder so it goes faster.", PerLevel = 0.35, BaseCost = 20, Growth = 1.13, Max = 200, Color = Color3.fromRGB(240, 80, 80) },
-		{ Id = "Endurance", Name = "ENDURANCE", About = "More paper on your roll, so it rolls longer.", PerLevel = 0.35, BaseCost = 25, Growth = 1.14, Max = 200, Color = Color3.fromRGB(60, 140, 255) },
+		{ Id = "Strength", Name = "STRENGTH", About = "Throw your roll harder so it goes faster.", PerLevel = 0.35, BaseCost = 20, Growth = 1.22, Max = 200, Color = Color3.fromRGB(240, 80, 80) },
+		{ Id = "Endurance", Name = "ENDURANCE", About = "More paper on your roll, so it rolls longer.", PerLevel = 0.35, BaseCost = 25, Growth = 1.23, Max = 200, Color = Color3.fromRGB(60, 140, 255) },
 	},
 
 	-- ===== Sheets (money) =====
@@ -65,6 +66,38 @@ local Config = {
 	-- each launch pad has its own lane (X), and the track floor's top is at FloorY.
 	Track = { LaunchZ = 60, FloorY = 0.5, Width = 56, Lanes = { -21, -7, 7, 21 } },
 
+	-- ===== Paper types (bought once with Sheets, kept forever, even after rebirth) =====
+	-- Equip one at a time. Speed/Paper multiply launch speed and how much paper is on the roll, Sheets
+	-- multiplies money, Luck makes rarer pets more likely when hatching (x2 luck = about twice the chance of the rarest pet).
+	-- Look = how the roll is drawn (Color, Material, Neon glow, Rainbow = color cycling).
+	PaperTypes = {
+		{ Name = "Basic White", Cost = 0, Speed = 1, Paper = 1, Sheets = 1, Luck = 1, Color = Color3.fromRGB(250, 250, 248) },
+		{ Name = "Golden", Cost = 2500, Speed = 1.15, Paper = 1.15, Sheets = 1.25, Luck = 1.1, Color = Color3.fromRGB(255, 210, 60), Material = "Metal" },
+		{ Name = "Rainbow", Cost = 25000, Speed = 1.3, Paper = 1.3, Sheets = 1.6, Luck = 1.25, Color = Color3.fromRGB(255, 120, 200), Rainbow = true },
+		{ Name = "Diamond", Cost = 250000, Speed = 1.5, Paper = 1.5, Sheets = 2.2, Luck = 1.4, Color = Color3.fromRGB(150, 240, 255), Material = "Glass" },
+		{ Name = "Radioactive", Cost = 2500000, Speed = 1.75, Paper = 1.75, Sheets = 3, Luck = 1.6, Color = Color3.fromRGB(110, 255, 60), Neon = true },
+		{ Name = "Alien", Cost = 25000000, Speed = 2, Paper = 2, Sheets = 4.5, Luck = 1.85, Color = Color3.fromRGB(60, 230, 170), Neon = true },
+		{ Name = "Cosmic", Cost = 250000000, Speed = 2.4, Paper = 2.4, Sheets = 7, Luck = 2.2, Color = Color3.fromRGB(140, 70, 255), Neon = true },
+		-- Secret: can't be bought. You get it by completing the whole Pet Index.
+		{ Name = "Secret", Cost = -1, Speed = 3, Paper = 3, Sheets = 12, Luck = 3, Color = Color3.fromRGB(20, 10, 30), Neon = true, Secret = true },
+	},
+
+	-- ===== Rebirth =====
+	-- Costs Sheets (RebirthBaseCost x RebirthGrowth^rebirths). Resets your Sheets and upgrades (keeps eggs,
+	-- pets and paper types). Every rebirth: +RebirthSheets to your Sheets multiplier and
+	-- +RebirthPower launch power, so you climb back faster each time.
+	RebirthBaseCost = 25000,
+	RebirthGrowth = 4,
+	RebirthSheets = 0.5,
+	RebirthPower = 0.3,
+
+	-- ===== Pet index + golden pets =====
+	-- Hatch every pet from an egg to complete its page: +IndexBonus Sheets each. Complete all -> Secret paper.
+	IndexBonus = 0.1,
+	CombineCount = 5, -- 5 of the same pet -> 1 golden one
+	GoldBoost = 2.5, -- a golden pet's extra boost is 2.5x (a x1.4 pet becomes x2)
+	GoldChance = 0.01, -- 1% chance a hatched pet is golden straight away
+
 	-- ===== Pets =====
 	-- Hatch an egg to get one of its pets. Chance = % (each egg's chances add up to 100).
 	-- Equipped pets multiply the Sheets you earn: Sheets x (1 + each pet's (Boost - 1)).
@@ -81,35 +114,35 @@ local Config = {
 	},
 	Pets = {
 		-- Basic Egg
-		{ Name = "Toilet Paper Baby", Egg = "Basic Egg", Chance = 60, Boost = 1.1, Rarity = "Common", Shape = "Roll", Color = Color3.fromRGB(250, 250, 248), Accent = Color3.fromRGB(255, 170, 200) },
-		{ Name = "Soap Bubble", Egg = "Basic Egg", Chance = 30, Boost = 1.2, Rarity = "Common", Shape = "Blob", Color = Color3.fromRGB(190, 230, 255), Accent = Color3.fromRGB(255, 255, 255) },
-		{ Name = "Rubber Ducky", Egg = "Basic Egg", Chance = 9, Boost = 1.4, Rarity = "Uncommon", Shape = "Duck", Color = Color3.fromRGB(255, 215, 40), Accent = Color3.fromRGB(255, 130, 30) },
-		{ Name = "Plunger Pup", Egg = "Basic Egg", Chance = 1, Boost = 2, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(200, 60, 60), Accent = Color3.fromRGB(120, 80, 50) },
+		{ Name = "Toilet Paper Baby", Egg = "Basic Egg", Chance = 60, Boost = 1.05, Rarity = "Common", Shape = "Roll", Color = Color3.fromRGB(250, 250, 248), Accent = Color3.fromRGB(255, 170, 200) },
+		{ Name = "Soap Bubble", Egg = "Basic Egg", Chance = 30, Boost = 1.1, Rarity = "Common", Shape = "Blob", Color = Color3.fromRGB(190, 230, 255), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Rubber Ducky", Egg = "Basic Egg", Chance = 9, Boost = 1.2, Rarity = "Uncommon", Shape = "Duck", Color = Color3.fromRGB(255, 215, 40), Accent = Color3.fromRGB(255, 130, 30) },
+		{ Name = "Plunger Pup", Egg = "Basic Egg", Chance = 1, Boost = 1.5, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(200, 60, 60), Accent = Color3.fromRGB(120, 80, 50) },
 		-- Bathroom Egg
-		{ Name = "Sponge Buddy", Egg = "Bathroom Egg", Chance = 55, Boost = 1.3, Rarity = "Common", Shape = "Cube", Color = Color3.fromRGB(255, 225, 80), Accent = Color3.fromRGB(80, 190, 90) },
-		{ Name = "Toothbrush Bunny", Egg = "Bathroom Egg", Chance = 30, Boost = 1.5, Rarity = "Uncommon", Shape = "Bear", Color = Color3.fromRGB(120, 200, 255), Accent = Color3.fromRGB(255, 255, 255) },
-		{ Name = "Shower Cat", Egg = "Bathroom Egg", Chance = 13, Boost = 1.8, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(160, 160, 175), Accent = Color3.fromRGB(90, 190, 255) },
-		{ Name = "Bubble Bath Bear", Egg = "Bathroom Egg", Chance = 2, Boost = 2.5, Rarity = "Epic", Shape = "Bear", Color = Color3.fromRGB(255, 180, 220), Accent = Color3.fromRGB(220, 240, 255) },
+		{ Name = "Sponge Buddy", Egg = "Bathroom Egg", Chance = 55, Boost = 1.15, Rarity = "Common", Shape = "Cube", Color = Color3.fromRGB(255, 225, 80), Accent = Color3.fromRGB(80, 190, 90) },
+		{ Name = "Toothbrush Bunny", Egg = "Bathroom Egg", Chance = 30, Boost = 1.25, Rarity = "Uncommon", Shape = "Bear", Color = Color3.fromRGB(120, 200, 255), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Shower Cat", Egg = "Bathroom Egg", Chance = 13, Boost = 1.4, Rarity = "Rare", Shape = "Bear", Color = Color3.fromRGB(160, 160, 175), Accent = Color3.fromRGB(90, 190, 255) },
+		{ Name = "Bubble Bath Bear", Egg = "Bathroom Egg", Chance = 2, Boost = 1.8, Rarity = "Epic", Shape = "Bear", Color = Color3.fromRGB(255, 180, 220), Accent = Color3.fromRGB(220, 240, 255) },
 		-- Golden Egg
-		{ Name = "Golden Duck", Egg = "Golden Egg", Chance = 55, Boost = 1.8, Rarity = "Uncommon", Shape = "Duck", Color = Color3.fromRGB(255, 200, 50), Accent = Color3.fromRGB(255, 240, 160) },
-		{ Name = "Golden Roll Pup", Egg = "Golden Egg", Chance = 30, Boost = 2.2, Rarity = "Rare", Shape = "Roll", Color = Color3.fromRGB(255, 210, 70), Accent = Color3.fromRGB(200, 140, 20) },
-		{ Name = "Gilded Faucet Fox", Egg = "Golden Egg", Chance = 13, Boost = 3, Rarity = "Epic", Shape = "Bear", Color = Color3.fromRGB(255, 160, 40), Accent = Color3.fromRGB(255, 230, 120) },
-		{ Name = "King Flush", Egg = "Golden Egg", Chance = 2, Boost = 4.5, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(255, 220, 90), Accent = Color3.fromRGB(230, 60, 60) },
+		{ Name = "Golden Duck", Egg = "Golden Egg", Chance = 55, Boost = 1.3, Rarity = "Uncommon", Shape = "Duck", Color = Color3.fromRGB(255, 200, 50), Accent = Color3.fromRGB(255, 240, 160) },
+		{ Name = "Golden Roll Pup", Egg = "Golden Egg", Chance = 30, Boost = 1.5, Rarity = "Rare", Shape = "Roll", Color = Color3.fromRGB(255, 210, 70), Accent = Color3.fromRGB(200, 140, 20) },
+		{ Name = "Gilded Faucet Fox", Egg = "Golden Egg", Chance = 13, Boost = 1.8, Rarity = "Epic", Shape = "Bear", Color = Color3.fromRGB(255, 160, 40), Accent = Color3.fromRGB(255, 230, 120) },
+		{ Name = "King Flush", Egg = "Golden Egg", Chance = 2, Boost = 2.5, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(255, 220, 90), Accent = Color3.fromRGB(230, 60, 60) },
 		-- Rainbow Egg
-		{ Name = "Rainbow Soap Slime", Egg = "Rainbow Egg", Chance = 55, Boost = 2.8, Rarity = "Rare", Shape = "Blob", Color = Color3.fromRGB(255, 120, 200), Accent = Color3.fromRGB(120, 220, 255) },
-		{ Name = "Prism Plunger", Egg = "Rainbow Egg", Chance = 30, Boost = 3.5, Rarity = "Epic", Shape = "Cube", Color = Color3.fromRGB(150, 90, 255), Accent = Color3.fromRGB(255, 230, 80) },
-		{ Name = "Rainbow Toilet Dragon", Egg = "Rainbow Egg", Chance = 13, Boost = 5, Rarity = "Legendary", Shape = "Duck", Color = Color3.fromRGB(90, 220, 150), Accent = Color3.fromRGB(255, 100, 180) },
-		{ Name = "Unicorn of the Tub", Egg = "Rainbow Egg", Chance = 2, Boost = 8, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(255, 245, 255), Accent = Color3.fromRGB(255, 120, 220) },
+		{ Name = "Rainbow Soap Slime", Egg = "Rainbow Egg", Chance = 55, Boost = 1.6, Rarity = "Rare", Shape = "Blob", Color = Color3.fromRGB(255, 120, 200), Accent = Color3.fromRGB(120, 220, 255) },
+		{ Name = "Prism Plunger", Egg = "Rainbow Egg", Chance = 30, Boost = 2, Rarity = "Epic", Shape = "Cube", Color = Color3.fromRGB(150, 90, 255), Accent = Color3.fromRGB(255, 230, 80) },
+		{ Name = "Rainbow Toilet Dragon", Egg = "Rainbow Egg", Chance = 13, Boost = 2.6, Rarity = "Legendary", Shape = "Duck", Color = Color3.fromRGB(90, 220, 150), Accent = Color3.fromRGB(255, 100, 180) },
+		{ Name = "Unicorn of the Tub", Egg = "Rainbow Egg", Chance = 2, Boost = 3.5, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(255, 245, 255), Accent = Color3.fromRGB(255, 120, 220) },
 		-- Diamond Egg
-		{ Name = "Diamond Duck", Egg = "Diamond Egg", Chance = 55, Boost = 5, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(150, 240, 255), Accent = Color3.fromRGB(255, 255, 255) },
-		{ Name = "Crystal Sink Owl", Egg = "Diamond Egg", Chance = 30, Boost = 6.5, Rarity = "Epic", Shape = "Blob", Color = Color3.fromRGB(110, 210, 255), Accent = Color3.fromRGB(40, 120, 220) },
-		{ Name = "Diamond Toilet Golem", Egg = "Diamond Egg", Chance = 13, Boost = 9, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(170, 250, 255), Accent = Color3.fromRGB(60, 200, 240) },
-		{ Name = "Supreme Bathroom Lord", Egg = "Diamond Egg", Chance = 2, Boost = 15, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(200, 250, 255), Accent = Color3.fromRGB(255, 215, 60) },
+		{ Name = "Diamond Duck", Egg = "Diamond Egg", Chance = 55, Boost = 2.2, Rarity = "Epic", Shape = "Duck", Color = Color3.fromRGB(150, 240, 255), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "Crystal Sink Owl", Egg = "Diamond Egg", Chance = 30, Boost = 2.8, Rarity = "Epic", Shape = "Blob", Color = Color3.fromRGB(110, 210, 255), Accent = Color3.fromRGB(40, 120, 220) },
+		{ Name = "Diamond Toilet Golem", Egg = "Diamond Egg", Chance = 13, Boost = 3.8, Rarity = "Legendary", Shape = "Cube", Color = Color3.fromRGB(170, 250, 255), Accent = Color3.fromRGB(60, 200, 240) },
+		{ Name = "Supreme Bathroom Lord", Egg = "Diamond Egg", Chance = 2, Boost = 5.5, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(200, 250, 255), Accent = Color3.fromRGB(255, 215, 60) },
 		-- Secret Egg
-		{ Name = "Shadow Roll", Egg = "Secret Egg", Chance = 60, Boost = 10, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(60, 40, 90), Accent = Color3.fromRGB(200, 60, 255) },
-		{ Name = "Void Plunger", Egg = "Secret Egg", Chance = 30, Boost = 14, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(40, 20, 60), Accent = Color3.fromRGB(255, 60, 200) },
-		{ Name = "Cosmic Toilet Titan", Egg = "Secret Egg", Chance = 9.5, Boost = 22, Rarity = "Secret", Shape = "Cube", Color = Color3.fromRGB(80, 60, 200), Accent = Color3.fromRGB(255, 255, 255) },
-		{ Name = "The Golden Throne", Egg = "Secret Egg", Chance = 0.5, Boost = 50, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(255, 215, 0), Accent = Color3.fromRGB(255, 60, 120) },
+		{ Name = "Shadow Roll", Egg = "Secret Egg", Chance = 60, Boost = 4, Rarity = "Legendary", Shape = "Roll", Color = Color3.fromRGB(60, 40, 90), Accent = Color3.fromRGB(200, 60, 255) },
+		{ Name = "Void Plunger", Egg = "Secret Egg", Chance = 30, Boost = 6, Rarity = "Legendary", Shape = "Bear", Color = Color3.fromRGB(40, 20, 60), Accent = Color3.fromRGB(255, 60, 200) },
+		{ Name = "Cosmic Toilet Titan", Egg = "Secret Egg", Chance = 9.5, Boost = 10, Rarity = "Secret", Shape = "Cube", Color = Color3.fromRGB(80, 60, 200), Accent = Color3.fromRGB(255, 255, 255) },
+		{ Name = "The Golden Throne", Egg = "Secret Egg", Chance = 0.5, Boost = 25, Rarity = "Secret", Shape = "Roll", Color = Color3.fromRGB(255, 215, 0), Accent = Color3.fromRGB(255, 60, 120) },
 	},
 
 	-- Built-in Roblox sounds for now. For nicer ones, find sounds in the Creator Store (Toolbox > Audio)
@@ -190,16 +223,58 @@ function Config.PetsIn(egg)
 	return list
 end
 
--- Sheets multiplier from a list of pet names: 1 + each pet's (Boost - 1)
-function Config.PetMultiplier(names)
+-- One pet's boost (golden pets get GoldBoost times the extra)
+function Config.PetBoost(name, gold)
+	local pet = Config.Pet(name)
+	if not pet then
+		return 1
+	end
+	return gold and 1 + (pet.Boost - 1) * Config.GoldBoost or pet.Boost
+end
+
+-- Sheets multiplier from a list of { Name, Gold } (or plain names): 1 + each pet's (boost - 1)
+function Config.PetMultiplier(list)
 	local total = 1
-	for _, name in names do
-		local pet = Config.Pet(name)
-		if pet then
-			total += pet.Boost - 1
+	for _, item in list do
+		if type(item) == "string" then
+			total += Config.PetBoost(item, false) - 1
+		else
+			total += Config.PetBoost(item.Name, item.Gold) - 1
 		end
 	end
 	return total
+end
+
+function Config.PaperType(name)
+	for i, paper in Config.PaperTypes do
+		if paper.Name == name then
+			return paper, i
+		end
+	end
+	return Config.PaperTypes[1], 1
+end
+
+function Config.RebirthCost(rebirths)
+	return math.floor(Config.RebirthBaseCost * Config.RebirthGrowth ^ rebirths)
+end
+
+-- Which egg pages of the index are complete (all pets hatched) -> count, all done?
+function Config.IndexProgress(index)
+	local complete, found, total = 0, 0, #Config.Pets
+	for _, zone in Config.Zones do
+		local all = true
+		for _, pet in Config.PetsIn(zone.Egg) do
+			if index and index[pet.Name] then
+				found += 1
+			else
+				all = false
+			end
+		end
+		if all then
+			complete += 1
+		end
+	end
+	return complete, found == total, found, total
 end
 
 -- The egg zone a distance lands in (index, zone)

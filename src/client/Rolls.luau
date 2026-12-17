@@ -201,6 +201,17 @@ function Rolls.Launch(info)
 	local fullRadius = Config.RollRadius * scale
 	local run = RollSim.Run(RollSim.Options(Config, info.Speed, paper))
 	local model, parts = build(own and "MyRoll" or "Roll_" .. info.UserId, scale)
+	-- the paper type's look
+	local look = Config.PaperType(info.PaperType or "Basic White")
+	for _, p in { parts.Paper, parts.Trail, parts.Flap } do
+		p.Color = look.Color
+		if look.Neon then
+			p.Material = Enum.Material.Neon
+		elseif look.Material then
+			p.Material = Enum.Material[look.Material]
+		end
+	end
+	parts.Bits.Color = ColorSequence.new(look.Color)
 	local roll = {
 		PaperLength = paper,
 		FullRadius = fullRadius,
@@ -212,6 +223,7 @@ function Rolls.Launch(info)
 		Lane = info.Lane,
 		Start = info.Start,
 		Own = own,
+		Rainbow = look.Rainbow,
 		Angle = 0,
 		LastX = 0,
 		TrailFade = 0,
@@ -285,6 +297,12 @@ RunService.RenderStepped:Connect(function(dt)
 				fadeOut(roll)
 			end
 			roll.Center = center
+			if roll.Rainbow then
+				local color = Color3.fromHSV((now * 0.25) % 1, 0.55, 1)
+				roll.Parts.Paper.Color = color
+				roll.Parts.Flap.Color = color
+				roll.Parts.Trail.Color = Color3.fromHSV((now * 0.25 + 0.5) % 1, 0.45, 1)
+			end
 		end
 	end
 

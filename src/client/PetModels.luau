@@ -84,8 +84,14 @@ builders.Cube = function(m, pet)
 	eyes(m, Vector3.new(0, 0.35, -0.97), 0.4, 0.34)
 end
 
+local GOLD = Color3.fromRGB(255, 200, 40)
+
 -- A finished pet model (anchored, no collisions). Its pivot is the middle of the body.
-function PetModels.Build(name)
+-- gold = the golden version. (A name ending in "*" also means golden.)
+function PetModels.Build(name, gold)
+	if string.sub(name, -1) == "*" then
+		name, gold = string.sub(name, 1, -2), true
+	end
 	local pet = Config.Pet(name)
 	local model = Instance.new("Model")
 	model.Name = name
@@ -107,6 +113,24 @@ function PetModels.Build(name)
 		sparkles.Rate = pet.Rarity == "Secret" and 14 or 7
 		sparkles.Parent = root
 	end
+	if gold then
+		for _, p in model:GetChildren() do
+			if p:IsA("BasePart") and p.Name ~= "Eye" and p.Name ~= "Shine" and p.Name ~= "Root" then
+				p.Color = p.Color:Lerp(GOLD, 0.75)
+				p.Material = Enum.Material.Metal
+				p.Reflectance = 0.15
+			end
+		end
+		local shine = Instance.new("ParticleEmitter")
+		shine.Color = ColorSequence.new(GOLD)
+		shine.LightEmission = 1
+		shine.Size = NumberSequence.new(0.3, 0)
+		shine.Lifetime = NumberRange.new(0.5, 1)
+		shine.Speed = NumberRange.new(0.5, 1.5)
+		shine.SpreadAngle = Vector2.new(180, 180)
+		shine.Rate = 8
+		shine.Parent = root
+	end
 	if pet.Rarity == "Secret" then
 		for _, p in model:GetChildren() do
 			if p:IsA("BasePart") and p.Color == pet.Accent then
@@ -118,9 +142,9 @@ function PetModels.Build(name)
 end
 
 -- Shows a pet inside a ViewportFrame (for menus and the hatch reveal)
-function PetModels.Show(viewport, name)
+function PetModels.Show(viewport, name, gold)
 	viewport:ClearAllChildren()
-	local model = PetModels.Build(name)
+	local model = PetModels.Build(name, gold)
 	model:PivotTo(CFrame.Angles(0, math.rad(200), 0))
 	model.Parent = viewport
 	local camera = Instance.new("Camera")

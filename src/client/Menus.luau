@@ -15,11 +15,11 @@ local column = UI.Make("Frame", {
 	Name = "LeftButtons",
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 16, 0.5, 0),
-	Size = UDim2.fromOffset(96, 330),
+	Size = UDim2.fromOffset(84, 460),
 	BackgroundTransparency = 1,
 	Parent = UI.Root,
 })
-UI.Make("UIListLayout", { Padding = UDim.new(0, 10), Parent = column })
+UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = column })
 
 local panels = {}
 
@@ -78,20 +78,28 @@ end
 local function sideButton(name, text, color, icon)
 	local button = UI.Button({
 		Name = name .. "Button",
-		Size = UDim2.fromOffset(96, 96),
+		Size = UDim2.fromOffset(84, 84),
 		Text = "",
 		Color = color,
+		LayoutOrder = #column:GetChildren(),
 		Parent = column,
 	}, function()
 		Menus.Open(name)
 	end)
 	if icon == "egg" then -- a drawn egg
-		local egg = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(34, 44), BackgroundColor3 = Color3.fromRGB(255, 235, 170), Parent = button })
+		local egg = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(30, 38), BackgroundColor3 = Color3.fromRGB(255, 235, 170), Parent = button })
 		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = egg })
 		UI.Stroke(egg, 2)
 	elseif icon == "pet" then -- a little pet face
-		local view = UI.Make("ViewportFrame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(60, 54), BackgroundTransparency = 1, Parent = button })
+		local view = UI.Make("ViewportFrame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(52, 46), BackgroundTransparency = 1, Parent = button })
 		PetModels.Show(view, Config.Pets[1].Name)
+	elseif icon == "roll" then -- a little toilet paper roll
+		local roll = UI.Make("Frame", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = C.White, Parent = button })
+		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = roll })
+		UI.Stroke(roll, 2)
+		local hole = UI.Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.36, 0.36), BackgroundColor3 = Color3.fromRGB(185, 140, 90), Parent = roll })
+		UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = hole })
+		UI.Stroke(hole, 2)
 	else
 		local iconLabel = UI.Label({ Name = "Icon", Size = UDim2.new(1, 0, 0.62, 0), Text = icon, TextColor3 = C.White, Parent = button })
 		UI.TextStroke(iconLabel, 2)
@@ -306,6 +314,11 @@ deleteButton = UI.Button({ Name = "DeletePet", Position = UDim2.fromOffset(420, 
 	act("Delete")
 end)
 
+local combineButton = UI.Button({ Name = "CombinePet", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(190, 34), Text = "Make Golden", Color = C.Gold, ZIndex = 28, Parent = details }, function()
+	act("Combine")
+end)
+detailName.Size = UDim2.new(1, -350, 0, 32)
+
 local function findPet(data, id)
 	for _, pet in data and data.Pets or {} do
 		if pet.Id == id then
@@ -324,13 +337,25 @@ local function showDetails(data)
 	end
 	local pet = Config.Pet(owned.Name)
 	details.Visible = true
-	if detailName.Text ~= owned.Name then
-		PetModels.Show(detailView, owned.Name)
+	local title = (owned.Gold and "Golden " or "") .. owned.Name
+	if detailName.Text ~= title then
+		PetModels.Show(detailView, owned.Name, owned.Gold)
 	end
-	detailName.Text = owned.Name
-	detailRarity.Text = pet.Rarity
+	detailName.Text = title
+	detailName.TextColor3 = owned.Gold and Color3.fromRGB(200, 140, 0) or C.Ink
+	detailRarity.Text = pet.Rarity .. (owned.Gold and " (Golden)" or "")
 	detailRarity.TextColor3 = Config.Rarities[pet.Rarity]
-	detailBoost.Text = string.format("x%g Sheets", pet.Boost)
+	detailBoost.Text = string.format("x%.4g Sheets", Config.PetBoost(owned.Name, owned.Gold))
+	-- how many of this pet could be combined into a golden one
+	local copies = 0
+	for _, other in data.Pets do
+		if other.Name == owned.Name and not other.Gold and not other.Fav then
+			copies += 1
+		end
+	end
+	combineButton.Visible = not owned.Gold
+	combineButton.Text = string.format("Make Golden %d/%d", math.min(copies, Config.CombineCount), Config.CombineCount)
+	combineButton.BackgroundColor3 = copies >= Config.CombineCount and C.Gold or C.Grey
 	local equipped = table.find(data.Equipped, owned.Id) ~= nil
 	equipButton.Text = equipped and "Unequip" or "Equip"
 	equipButton.BackgroundColor3 = equipped and C.Grey or C.Green
@@ -355,7 +380,7 @@ refreshers.Pets = function(data)
 		if ea ~= eb then
 			return ea
 		end
-		local pa, pb = Config.Pet(a.Name).Boost, Config.Pet(b.Name).Boost
+		local pa, pb = Config.PetBoost(a.Name, a.Gold), Config.PetBoost(b.Name, b.Gold)
 		if pa ~= pb then
 			return pa > pb
 		end
@@ -371,9 +396,12 @@ refreshers.Pets = function(data)
 			UI.Corner(card, 10)
 			UI.Make("UIStroke", { Name = "Border", Thickness = 3, Color = C.Ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
 			local view = UI.Make("ViewportFrame", { Name = "View", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 72), BackgroundTransparency = 1, ZIndex = 28, Parent = card })
-			PetModels.Show(view, owned.Name)
+			PetModels.Show(view, owned.Name, owned.Gold)
+			if owned.Gold then
+				card.BackgroundColor3 = Color3.fromRGB(255, 225, 120)
+			end
 			UI.Label({ Name = "PetName", Position = UDim2.fromOffset(4, 76), Size = UDim2.new(1, -8, 0, 18), Text = owned.Name, ZIndex = 28, Parent = card })
-			UI.Label({ Name = "Boost", Position = UDim2.fromOffset(4, 94), Size = UDim2.new(1, -8, 0, 18), Text = string.format("x%g", pet.Boost), TextColor3 = Color3.fromRGB(30, 140, 60), ZIndex = 28, Parent = card })
+			UI.Label({ Name = "Boost", Position = UDim2.fromOffset(4, 94), Size = UDim2.new(1, -8, 0, 18), Text = string.format("x%.4g", Config.PetBoost(owned.Name, owned.Gold)), TextColor3 = Color3.fromRGB(30, 140, 60), ZIndex = 28, Parent = card })
 			local tag = UI.Label({ Name = "Tag", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(40, 18), Text = "", TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 29, Parent = card })
 			UI.TextStroke(tag, 2)
 			local id = owned.Id
@@ -389,7 +417,7 @@ refreshers.Pets = function(data)
 		local equipped = table.find(data.Equipped, owned.Id) ~= nil
 		card.Border.Color = equipped and C.Green or C.Ink
 		card.Border.Thickness = equipped and 5 or 3
-		card.Tag.Text = (equipped and "ON" or "") .. (owned.Fav and " FAV" or "")
+		card.Tag.Text = (equipped and "ON" or "") .. (owned.Fav and " FAV" or "") .. (owned.Gold and " GOLD" or "")
 	end
 	for id, card in petCards do
 		if not keep[id] then
@@ -401,9 +429,240 @@ refreshers.Pets = function(data)
 	panels.Pets.Focus = sorted[1] and petCards[sorted[1].Id] or equipBest
 end
 
+-- ===== Paper types =====
+local paperPanel = makePanel("Paper", "TOILET PAPER", C.Blue)
+paperPanel.Size = UDim2.fromOffset(600, 520)
+UI.Label({ Name = "About", Position = UDim2.fromOffset(20, 64), Size = UDim2.new(1, -40, 0, 26), Text = "Better paper = faster, longer rolls, more Sheets and luckier hatches. Yours forever!", TextColor3 = C.Grey, ZIndex = 26, Parent = paperPanel })
+local paperList = UI.Make("ScrollingFrame", {
+	Name = "PaperList",
+	Position = UDim2.fromOffset(20, 96),
+	Size = UDim2.new(1, -40, 1, -112),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	ZIndex = 26,
+	Parent = paperPanel,
+})
+UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = paperList })
+UI.Make("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), Parent = paperList })
+local paperRows = {}
+for i, paper in Config.PaperTypes do
+	local rowFrame = UI.Make("Frame", { Name = paper.Name, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = C.PanelDark, ZIndex = 27, Parent = paperList })
+	UI.Corner(rowFrame, 12)
+	local swatch = UI.Make("Frame", { Name = "Swatch", Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = paper.Color, ZIndex = 28, Parent = rowFrame })
+	UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = swatch })
+	UI.Stroke(swatch, 3)
+	if paper.Rainbow then
+		UI.Make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)), ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 230, 80)), ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 100, 255)) }), Parent = swatch })
+	end
+	local hole = UI.Make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34), BackgroundColor3 = Color3.fromRGB(185, 140, 90), ZIndex = 29, Parent = swatch })
+	UI.Make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = hole })
+	local title = UI.Label({ Name = "Title", Position = UDim2.fromOffset(86, 8), Size = UDim2.new(1, -290, 0, 32), Text = string.upper(paper.Name), TextColor3 = paper.Color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 28, Parent = rowFrame })
+	UI.TextStroke(title, 2)
+	UI.Label({ Name = "Stats", Position = UDim2.fromOffset(86, 44), Size = UDim2.new(1, -290, 0, 30), TextWrapped = true, Text = string.format("Speed x%g  Paper x%g  Sheets x%g  Luck x%g", paper.Speed, paper.Paper, paper.Sheets, paper.Luck), TextColor3 = C.Ink, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 28, Parent = rowFrame })
+	local button
+	button = UI.Button({ Name = "Get", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(180, 56), Text = "", Color = C.Green, ZIndex = 29, Parent = rowFrame }, function()
+		local data = Net.Data
+		local result
+		if data and data.Papers and data.Papers[paper.Name] then
+			result = Net.Ask("EquipPaper", paper.Name)
+		else
+			result = Net.Ask("BuyPaper", paper.Name)
+		end
+		if result.Ok then
+			UI.Sound(result.Bought and "Upgrade" or "Click")
+			UI.PopIn(rowFrame)
+		else
+			UI.Shake(button)
+			if Menus.Toast and result.Error then
+				Menus.Toast(result.Error)
+			end
+		end
+	end)
+	paperRows[paper.Name] = { Row = rowFrame, Button = button, Paper = paper }
+end
+
+refreshers.Paper = function(data)
+	if not data or not data.Papers then
+		return
+	end
+	local focus = nil
+	for i, paper in Config.PaperTypes do
+		local row = paperRows[paper.Name]
+		local owned = data.Papers[paper.Name]
+		local previous = Config.PaperTypes[i - 1]
+		if data.Paper == paper.Name then
+			row.Button.Text = "IN USE"
+			row.Button.BackgroundColor3 = C.Grey
+		elseif owned then
+			row.Button.Text = "Use"
+			row.Button.BackgroundColor3 = C.Blue
+		elseif paper.Secret then
+			row.Button.Text = "Complete the Index"
+			row.Button.BackgroundColor3 = C.Grey
+		elseif previous and not data.Papers[previous.Name] then
+			row.Button.Text = "Locked"
+			row.Button.BackgroundColor3 = C.Grey
+		else
+			row.Button.Text = UI.Short(paper.Cost) .. " Sheets"
+			row.Button.BackgroundColor3 = data.Sheets >= paper.Cost and C.Green or C.Grey
+			focus = focus or row.Button
+		end
+	end
+	panels.Paper.Focus = focus or paperRows[data.Paper] and paperRows[data.Paper].Button
+end
+
+-- ===== Pet index =====
+local indexPanel = makePanel("Index", "PET INDEX", C.Gold)
+indexPanel.Size = UDim2.fromOffset(640, 540)
+local indexInfo = UI.Label({ Name = "Info", Position = UDim2.fromOffset(20, 64), Size = UDim2.new(1, -40, 0, 28), Text = "", ZIndex = 26, Parent = indexPanel })
+local indexList = UI.Make("ScrollingFrame", {
+	Name = "IndexList",
+	Position = UDim2.fromOffset(20, 98),
+	Size = UDim2.new(1, -40, 1, -150),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	ZIndex = 26,
+	Parent = indexPanel,
+})
+UI.Make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = indexList })
+UI.Label({ Name = "Goal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -12), Size = UDim2.new(1, -40, 0, 36), Text = "Each finished egg page: +" .. math.floor(Config.IndexBonus * 100) .. "% Sheets forever. Finish ALL pages: SECRET paper!", TextColor3 = C.Purple, TextWrapped = true, ZIndex = 26, Parent = indexPanel })
+local indexSlots = {} -- [pet name] = { View, Name }
+local indexPages = {} -- [egg] = { Count }
+for i, zone in Config.Zones do
+	local page = UI.Make("Frame", { Name = zone.Egg, LayoutOrder = i, Size = UDim2.new(1, -12, 0, 128), BackgroundColor3 = zone.Color:Lerp(C.White, 0.75), ZIndex = 27, Parent = indexList })
+	UI.Corner(page, 12)
+	local title = UI.Label({ Name = "Title", Position = UDim2.fromOffset(12, 4), Size = UDim2.new(0.6, 0, 0, 26), Text = string.upper(zone.Egg), TextColor3 = zone.Accent, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 28, Parent = page })
+	UI.TextStroke(title, 1)
+	local count = UI.Label({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 4), Size = UDim2.new(0.4, 0, 0, 26), Text = "", TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 28, Parent = page })
+	indexPages[zone.Egg] = { Count = count, Page = page }
+	for j, pet in Config.PetsIn(zone.Egg) do
+		local slot = UI.Make("Frame", { Name = pet.Name, Position = UDim2.fromOffset(12 + (j - 1) * 146, 32), Size = UDim2.fromOffset(138, 90), BackgroundColor3 = C.White, BackgroundTransparency = 0.3, ZIndex = 28, Parent = page })
+		UI.Corner(slot, 10)
+		local view = UI.Make("ViewportFrame", { Name = "View", Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 0, 62), BackgroundTransparency = 1, ZIndex = 29, Parent = slot })
+		PetModels.Show(view, pet.Name)
+		local label = UI.Label({ Name = "PetName", Position = UDim2.fromOffset(4, 64), Size = UDim2.new(1, -8, 0, 22), Text = "???", ZIndex = 29, Parent = slot })
+		indexSlots[pet.Name] = { View = view, Name = label, Pet = pet }
+	end
+end
+
+refreshers.Index = function(data)
+	local index = data and data.Index or {}
+	local pages, _, found, total = Config.IndexProgress(index)
+	indexInfo.Text = string.format("Found %d/%d pets   |   Pages done %d/%d   |   Bonus +%d%% Sheets", found, total, pages, #Config.Zones, math.floor(pages * Config.IndexBonus * 100 + 0.5))
+	for name, slot in indexSlots do
+		local got = index[name] == true
+		-- pets you haven't found are black shadows
+		slot.View.ImageColor3 = got and C.White or Color3.new(0, 0, 0)
+		slot.View.ImageTransparency = got and 0 or 0.35
+		slot.Name.Text = got and name or "???"
+		slot.Name.TextColor3 = got and Config.Rarities[slot.Pet.Rarity] or C.Grey
+	end
+	for egg, page in indexPages do
+		local n, all = 0, 0
+		for _, pet in Config.PetsIn(egg) do
+			all += 1
+			if index[pet.Name] then
+				n += 1
+			end
+		end
+		page.Count.Text = n == all and ("COMPLETE! +" .. math.floor(Config.IndexBonus * 100) .. "%") or (n .. "/" .. all)
+		page.Count.TextColor3 = n == all and Color3.fromRGB(30, 150, 60) or C.Ink
+	end
+end
+
+-- ===== Rebirth =====
+local rebirthPanel = makePanel("Rebirth", "REBIRTH", C.Red)
+rebirthPanel.Size = UDim2.fromOffset(500, 470)
+local rebirthCount = UI.Label({ Name = "Count", Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 0, 44), Text = "", TextColor3 = C.Red, ZIndex = 26, Parent = rebirthPanel })
+UI.TextStroke(rebirthCount, 2)
+local rebirthNow = UI.Label({ Name = "Now", Position = UDim2.fromOffset(20, 120), Size = UDim2.new(1, -40, 0, 30), Text = "", ZIndex = 26, Parent = rebirthPanel })
+local rebirthNext = UI.Label({ Name = "Next", Position = UDim2.fromOffset(20, 154), Size = UDim2.new(1, -40, 0, 30), Text = "", TextColor3 = Color3.fromRGB(30, 150, 60), ZIndex = 26, Parent = rebirthPanel })
+UI.Label({ Name = "Warning", Position = UDim2.fromOffset(20, 194), Size = UDim2.new(1, -40, 0, 52), TextWrapped = true, Text = "Rebirthing resets your Sheets, Strength and Endurance. You KEEP your pets, eggs, paper and best distance.", TextColor3 = C.Grey, ZIndex = 26, Parent = rebirthPanel })
+local barBack = UI.Make("Frame", { Name = "Bar", Position = UDim2.fromOffset(40, 262), Size = UDim2.new(1, -80, 0, 34), BackgroundColor3 = C.PanelDark, ZIndex = 26, Parent = rebirthPanel })
+UI.Corner(barBack, 10)
+UI.Stroke(barBack, 3)
+local barFill = UI.Make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Green, ZIndex = 27, Parent = barBack })
+UI.Corner(barFill, 10)
+local barText = UI.Label({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = C.Ink, ZIndex = 28, Parent = barBack })
+local rebirthArmed = false
+local rebirthButton
+rebirthButton = UI.Button({ Name = "DoRebirth", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(280, 70), Text = "REBIRTH", Color = C.Red, ZIndex = 27, Parent = rebirthPanel }, function()
+	local data = Net.Data
+	if not data or data.Sheets < (data.RebirthCost or math.huge) then
+		UI.Shake(rebirthButton)
+		if Menus.Toast then
+			Menus.Toast("You need more Sheets to rebirth.")
+		end
+		return
+	end
+	if not rebirthArmed then
+		rebirthArmed = true
+		rebirthButton.Text = "Are you sure?"
+		return
+	end
+	rebirthArmed = false
+	local result = Net.Ask("Rebirth")
+	if result.Ok then
+		UI.Sound("Rare")
+		if Menus.Toast then
+			Menus.Toast("REBIRTH " .. result.Rebirths .. "! Everything earns more now.")
+		end
+		Menus.Close()
+	elseif result.Error and Menus.Toast then
+		Menus.Toast(result.Error)
+	end
+end)
+panels.Rebirth.Focus = rebirthButton
+
+refreshers.Rebirth = function(data)
+	if not data then
+		return
+	end
+	local r = data.Rebirths or 0
+	rebirthArmed = false
+	rebirthButton.Text = "REBIRTH"
+	rebirthCount.Text = "Rebirths: " .. r
+	rebirthNow.Text = string.format("Now: Sheets x%g   Launch power x%g", 1 + r * Config.RebirthSheets, 1 + r * Config.RebirthPower)
+	rebirthNext.Text = string.format("After: Sheets x%g   Launch power x%g", 1 + (r + 1) * Config.RebirthSheets, 1 + (r + 1) * Config.RebirthPower)
+	local cost = data.RebirthCost or Config.RebirthCost(r)
+	barFill.Size = UDim2.fromScale(math.clamp(data.Sheets / cost, 0, 1), 1)
+	barText.Text = UI.Short(data.Sheets) .. " / " .. UI.Short(cost) .. " Sheets"
+	rebirthButton.BackgroundColor3 = data.Sheets >= cost and C.Red or C.Grey
+end
+
 sideButton("Upgrades", "UPGRADE", C.Orange, "+")
+sideButton("Paper", "PAPER", C.Blue, "roll")
 sideButton("Eggs", "EGGS", C.Purple, "egg")
 sideButton("Pets", "PETS", C.Green, "pet")
+sideButton("Index", "INDEX", C.Gold, "?")
+
+-- Rebirth lives in the top right (with how many rebirths you have)
+local rebirthTop = UI.Button({
+	Name = "RebirthButton",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 16),
+	Size = UDim2.fromOffset(170, 56),
+	Text = "REBIRTH",
+	Color = C.Red,
+	Parent = UI.Root,
+}, function()
+	Menus.Open("Rebirth")
+end)
+local function updateTop(data)
+	if data then
+		local ready = data.Sheets >= (data.RebirthCost or math.huge)
+		rebirthTop.Text = (ready and "REBIRTH!" or "REBIRTH") .. ((data.Rebirths or 0) > 0 and (" [" .. data.Rebirths .. "]") or "")
+		rebirthTop.BackgroundColor3 = ready and C.Red or Color3.fromRGB(170, 80, 80)
+	end
+end
+Net.ProfileChanged.Event:Connect(updateTop)
+updateTop(Net.Data)
 
 Net.ProfileChanged.Event:Connect(function(data)
 	for name, refresh in refreshers do

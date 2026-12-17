@@ -17,7 +17,24 @@ track. The farther it gets, the better the egg you win. Spend Sheets on upgrades
 - **Upgrades.** Strength (faster launch) and Endurance (more paper, a bigger roll).
 - **Saving.** Sheets, upgrades, best distance and eggs save when you leave.
 
-Coming next (Phase 2+): hatching eggs into pets, rebirths, more paper types, more worlds, leaderboards...
+## Phase 2: pets
+
+- **Hatch eggs** in MY EGGS (x1 or x3). The egg wobbles, cracks and your pet pops out. 24 bathroom pets in 6
+  eggs, from Common to Secret. Each egg card shows what's inside.
+- **MY PETS:** equip up to 3, Equip Best, favorite (can't be deleted), delete. Equipped pets float behind you
+  and multiply your Sheets.
+
+## Phase 3: going further
+
+- **Paper types** (PAPER menu): Basic White, Golden, Rainbow, Diamond, Radioactive, Alien, Cosmic, plus a
+  Secret paper for completing the whole Pet Index. Each one is faster, longer, earns more and is luckier.
+- **Rebirth** (top right): reset Sheets and upgrades for permanent extra Sheets and launch power.
+- **Luck:** better paper makes rare pets more likely.
+- **Golden pets:** 5 of the same pet -> 1 golden one with a much bigger boost (1% of hatches are golden too).
+- **Pet Index:** every pet you've found. Each finished egg page = +10% Sheets forever.
+- Balance: checked with `tools/sim/balance.luau` (a pretend player playing for 8 hours).
+
+Coming next (Phase 4): leaderboards, daily rewards, achievements, settings, Robux items.
 
 ## Fair play
 
@@ -44,7 +61,11 @@ src/client/Meter.luau        <- the power meter
 src/client/Rolls.luau        <- draws the rolls + the follow camera
 src/client/Hud.luau          <- Sheets, best distance, live run info
 src/client/Results.luau      <- the panel after your roll
-src/client/Menus.luau        <- Upgrades and Eggs
+src/client/Menus.luau        <- Upgrades, Paper, Eggs, Pets, Index, Rebirth menus
+src/client/Hatch.luau        <- the egg hatching show
+src/client/PetModels.luau    <- how every pet looks (3D)
+src/client/PetsWorld.luau    <- pets following players
+src/server/Pets.luau         <- hatching, equipping, golden pets
 tools/sim/                   <- a fake Roblox for testing the scripts without Studio
 ```
 
@@ -59,5 +80,5 @@ API Services**.
 ## Tests (for Claude)
 
 ```bash
-python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau
+python3 tools/sim/build.py tools/sim/test_launch.luau && luau tools/sim/run.luau   (also test_pets, test_progress, balance)
 ```

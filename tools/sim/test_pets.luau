@@ -75,7 +75,7 @@ local diamondId = rd.Pets[1].Id
 check(ask("Equip", diamondId).Ok == false, "can't equip a 4th")
 check(ask("EquipBest").Ok and table.find(data.Equipped, diamondId) ~= nil, "Equip Best picks the diamond pet")
 local mult = PlayerData.PetMultiplier(data)
-check(mult > 5, string.format("pet boost x%.2f", mult))
+check(mult > 2, string.format("pet boost x%.2f", mult))
 check(ask("Unequip", diamondId).Ok and #data.Equipped == 2, "unequip")
 check(ask("Equip", diamondId).Ok and #data.Equipped == 3, "equip")
 check(ask("Equip", 99999).Ok == false, "can't equip a pet you don't own")

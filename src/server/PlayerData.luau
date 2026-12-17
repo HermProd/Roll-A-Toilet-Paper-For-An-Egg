@@ -33,6 +33,9 @@ local function newData()
 		NextPetId = 0,
 		Hatched = 0,
 		Index = {}, -- [pet name] = true once you've hatched one
+		Rebirths = 0,
+		Papers = { ["Basic White"] = true }, -- paper types owned
+		Paper = "Basic White", -- paper type in use
 	}
 end
 
@@ -57,7 +60,7 @@ local function normalize(data)
 	for _, pet in data.Pets do
 		if type(pet) == "table" and type(pet.Id) == "number" and type(pet.Name) == "string" and Config.Pet(pet.Name) and not ids[pet.Id] then
 			ids[pet.Id] = true
-			table.insert(pets, { Id = pet.Id, Name = pet.Name, Fav = pet.Fav == true })
+			table.insert(pets, { Id = pet.Id, Name = pet.Name, Fav = pet.Fav == true, Gold = pet.Gold == true })
 			data.NextPetId = math.max(data.NextPetId, pet.Id)
 		end
 	end
@@ -70,6 +73,17 @@ local function normalize(data)
 	end
 	data.Equipped = equipped
 	data.Sheets = math.max(0, math.floor(data.Sheets))
+	data.Rebirths = math.max(0, math.floor(data.Rebirths))
+	local papers = { ["Basic White"] = true }
+	for name in data.Papers do
+		if type(name) == "string" and Config.PaperType(name).Name == name then
+			papers[name] = true
+		end
+	end
+	data.Papers = papers
+	if not papers[data.Paper] then
+		data.Paper = "Basic White"
+	end
 	for _, upgrade in Config.Upgrades do
 		data[upgrade.Id] = math.clamp(math.floor(tonumber(data[upgrade.Id]) or 1), 1, upgrade.Max)
 	end
@@ -147,16 +161,41 @@ function PlayerData.SaveAll()
 	end
 end
 
-function PlayerData.PetMultiplier(data)
-	local names = {}
+function PlayerData.EquippedPets(data)
+	local list = {}
 	for _, id in data.Equipped do
 		for _, pet in data.Pets do
 			if pet.Id == id then
-				table.insert(names, pet.Name)
+				table.insert(list, pet)
 			end
 		end
 	end
-	return Config.PetMultiplier(names)
+	return list
+end
+
+function PlayerData.PetMultiplier(data)
+	return Config.PetMultiplier(PlayerData.EquippedPets(data))
+end
+
+-- Everything that makes a player stronger, combined (pets, paper type, rebirths, index, upgrades)
+function PlayerData.Stats(data)
+	local paper = Config.PaperType(data.Paper)
+	local pages = Config.IndexProgress(data.Index)
+	local pets = PlayerData.PetMultiplier(data)
+	local rebirthSheets = 1 + data.Rebirths * Config.RebirthSheets
+	local indexSheets = 1 + pages * Config.IndexBonus
+	return {
+		PetBoost = pets,
+		RebirthSheets = rebirthSheets,
+		IndexSheets = indexSheets,
+		PaperSheets = paper.Sheets,
+		Sheets = pets * paper.Sheets * rebirthSheets * indexSheets, -- total Sheets multiplier
+		-- launch speed = LaunchSpeed x grade power x SpeedMultiplier
+		SpeedMultiplier = Config.UpgradeMultiplier("Strength", data.Strength) * paper.Speed * (1 + data.Rebirths * Config.RebirthPower),
+		PaperLength = Config.PaperFor(data.Endurance) * paper.Paper,
+		Luck = paper.Luck,
+		IndexPages = pages,
+	}
 end
 
 -- What the player's own screen shows
@@ -181,6 +220,11 @@ function PlayerData.Send(player)
 		Equipped = data.Equipped,
 		PetMultiplier = PlayerData.PetMultiplier(data),
 		Index = data.Index,
+		Rebirths = data.Rebirths,
+		RebirthCost = Config.RebirthCost(data.Rebirths),
+		Papers = data.Papers,
+		Paper = data.Paper,
+		Stats = PlayerData.Stats(data),
 	})
 	-- the leaderboard (Tab / the player list)
 	local stats = player:FindFirstChild("leaderstats")

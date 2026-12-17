@@ -47,6 +47,17 @@ UI.Label({
 	Parent = sheetsPanel,
 })
 
+local multText = UI.Label({
+	Name = "Multiplier",
+	Position = UDim2.fromOffset(20, 84),
+	Size = UDim2.fromOffset(220, 22),
+	Text = "",
+	TextColor3 = Color3.fromRGB(120, 255, 140),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = UI.Root,
+})
+UI.TextStroke(multText, 2)
+
 -- ===== Best distance (top middle) =====
 local bestPanel = UI.Panel({
 	Name = "Best",
@@ -195,6 +206,8 @@ local function showProfile(profile)
 	end
 	shownSheets = target
 	bestText.Text = "BEST: " .. UI.Studs(profile.Best or 0) .. " studs"
+	local mult = profile.Stats and profile.Stats.Sheets or 1
+	multText.Text = mult > 1.001 and ("x" .. (mult < 100 and string.format("%.1f", mult) or UI.Short(mult)) .. " Sheets") or ""
 end
 Net.ProfileChanged.Event:Connect(showProfile)
 showProfile(Net.Data)

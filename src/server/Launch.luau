@@ -114,8 +114,8 @@ function Launch.MeterTime(serverElapsed, clientElapsed, ping)
 	return serverElapsed, false
 end
 
-function Launch.Speed(grade, strengthLevel)
-	return Config.LaunchSpeed * grade.Power * Config.UpgradeMultiplier("Strength", strengthLevel)
+function Launch.Speed(grade, speedMultiplier)
+	return Config.LaunchSpeed * grade.Power * speedMultiplier
 end
 
 local function award(player, a, run, grade)
@@ -127,8 +127,9 @@ local function award(player, a, run, grade)
 	end
 	local distance = math.floor(run.Distance * 10) / 10
 	local zoneIndex, zone = Config.ZoneAt(distance)
-	local petBoost = PlayerData.PetMultiplier(data)
-	local sheets = math.floor((distance * Config.SheetsPerStud + (Config.GradeBonus[grade.Name] or 0)) * petBoost)
+	local stats = PlayerData.Stats(data)
+	local petBoost = stats.PetBoost
+	local sheets = math.floor((distance * Config.SheetsPerStud + (Config.GradeBonus[grade.Name] or 0)) * stats.Sheets)
 	local newRecord = distance > data.Best
 	data.Sheets += sheets
 	data.Launches += 1
@@ -150,6 +151,7 @@ local function award(player, a, run, grade)
 		Zone = zoneIndex,
 		Sheets = sheets,
 		PetBoost = petBoost,
+		Multiplier = stats.Sheets,
 	})
 end
 
@@ -173,8 +175,9 @@ function Launch.Release(player, clientElapsed)
 	end
 	local position = Config.MeterPosition(t)
 	local grade = Config.Grade(math.abs(position - 0.5))
-	local speed = Launch.Speed(grade, data.Strength)
-	local paper = Config.PaperFor(data.Endurance)
+	local stats = PlayerData.Stats(data)
+	local speed = Launch.Speed(grade, stats.SpeedMultiplier)
+	local paper = stats.PaperLength
 	local run = RollSim.Run(RollSim.Options(Config, speed, paper))
 
 	local pad = pads[a.Pad]
@@ -190,6 +193,7 @@ function Launch.Release(player, clientElapsed)
 		Lane = pad.Lane,
 		Speed = speed,
 		PaperLength = paper,
+		PaperType = data.Paper,
 		Grade = grade.Name,
 		Distance = run.Distance,
 		Start = workspace:GetServerTimeNow() + START_DELAY,

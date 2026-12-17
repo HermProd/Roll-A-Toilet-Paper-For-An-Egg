@@ -93,7 +93,8 @@ local function eggFrame(color)
 	return holder, egg
 end
 
-local function reveal(holder, egg, petName)
+local function reveal(holder, egg, info)
+	local petName = info.Name
 	local pet = Config.Pet(petName)
 	egg:Destroy()
 	local rarityColor = Config.Rarities[pet.Rarity] or C.Grey
@@ -114,12 +115,16 @@ local function reveal(holder, egg, petName)
 		ZIndex = 84,
 		Parent = card,
 	})
-	PetModels.Show(view, petName)
-	local nameLabel = UI.Label({ Name = "PetName", Position = UDim2.fromOffset(10, 200), Size = UDim2.new(1, -20, 0, 40), Text = petName, TextColor3 = C.White, ZIndex = 85, Parent = card })
+	PetModels.Show(view, petName, info.Gold)
+	local nameLabel = UI.Label({ Name = "PetName", Position = UDim2.fromOffset(10, 200), Size = UDim2.new(1, -20, 0, 40), Text = (info.Gold and "Golden " or "") .. petName, TextColor3 = C.White, ZIndex = 85, Parent = card })
 	UI.TextStroke(nameLabel, 3)
 	local rarity = UI.Label({ Name = "Rarity", Position = UDim2.fromOffset(10, 242), Size = UDim2.new(1, -20, 0, 32), Text = string.upper(pet.Rarity), TextColor3 = rarityColor, ZIndex = 85, Parent = card })
 	UI.TextStroke(rarity, 2)
-	UI.Label({ Name = "Boost", Position = UDim2.fromOffset(10, 280), Size = UDim2.new(1, -20, 0, 34), Text = string.format("x%g Sheets", pet.Boost), TextColor3 = C.Green, ZIndex = 85, Parent = card })
+	UI.Label({ Name = "Boost", Position = UDim2.fromOffset(10, 280), Size = UDim2.new(1, -20, 0, 34), Text = string.format("x%.4g Sheets", Config.PetBoost(petName, info.Gold)), TextColor3 = C.Green, ZIndex = 85, Parent = card })
+	if info.New then
+		local new = UI.Label({ Name = "New", Position = UDim2.fromOffset(-14, -14), Size = UDim2.fromOffset(80, 34), Rotation = -14, Text = "NEW!", TextColor3 = C.Gold, ZIndex = 88, Parent = card })
+		UI.TextStroke(new, 3)
+	end
 	UI.PopIn(card)
 	-- spin the pet slowly
 	task.spawn(function()
@@ -185,12 +190,18 @@ function Hatch.Start(eggName, count)
 		UI.Sound("Hatch")
 		local best = nil
 		for i, e in eggs do
-			local pet = reveal(e.Holder, e.Egg, result.Pets[i].Name)
+			local pet = reveal(e.Holder, e.Egg, result.Pets[i])
 			if not best or pet.Boost > best.Boost then
 				best = pet
 			end
 		end
 		if best and (best.Rarity ~= "Common" and best.Rarity ~= "Uncommon") then
+			UI.Sound("Rare")
+		end
+		for _, note in result.Notes or {} do
+			if Hatch.Toast then
+				Hatch.Toast(note)
+			end
 			UI.Sound("Rare")
 		end
 		task.wait(0.4)

@@ -74,6 +74,71 @@ actions.Delete = function(player, id)
 	return Pets.Delete(player, id)
 end
 
+actions.Combine = function(player, id)
+	return Pets.Combine(player, id)
+end
+
+-- ===== Paper types =====
+actions.BuyPaper = function(player, name)
+	local data = PlayerData.Get(player)
+	if not data or type(name) ~= "string" then
+		return { Ok = false }
+	end
+	local paper, index = Config.PaperType(name)
+	if paper.Name ~= name or paper.Secret then
+		return { Ok = false, Error = "You can't buy that one." }
+	end
+	if data.Papers[name] then
+		data.Paper = name -- (already owned: just use it)
+		PlayerData.Send(player)
+		return { Ok = true }
+	end
+	local previous = Config.PaperTypes[index - 1]
+	if previous and not data.Papers[previous.Name] then
+		return { Ok = false, Error = "Unlock " .. previous.Name .. " paper first." }
+	end
+	if data.Sheets < paper.Cost then
+		return { Ok = false, Error = "You need " .. (paper.Cost - data.Sheets) .. " more Sheets." }
+	end
+	data.Sheets -= paper.Cost
+	data.Papers[name] = true
+	data.Paper = name
+	PlayerData.Send(player)
+	return { Ok = true, Bought = true }
+end
+
+actions.EquipPaper = function(player, name)
+	local data = PlayerData.Get(player)
+	if not data or type(name) ~= "string" or not data.Papers[name] then
+		return { Ok = false }
+	end
+	data.Paper = name
+	PlayerData.Send(player)
+	return { Ok = true }
+end
+
+-- ===== Rebirth =====
+actions.Rebirth = function(player)
+	local data = PlayerData.Get(player)
+	if not data then
+		return { Ok = false }
+	end
+	if Launch.IsBusy(player) then
+		return { Ok = false, Error = "Wait for your roll to stop first." }
+	end
+	local cost = Config.RebirthCost(data.Rebirths)
+	if data.Sheets < cost then
+		return { Ok = false, Error = "You need " .. (cost - data.Sheets) .. " more Sheets to rebirth." }
+	end
+	data.Rebirths += 1
+	data.Sheets = 0
+	for _, upgrade in Config.Upgrades do
+		data[upgrade.Id] = 1
+	end
+	PlayerData.Send(player)
+	return { Ok = true, Rebirths = data.Rebirths }
+end
+
 Remotes.Request.OnServerInvoke = function(player, action, ...)
 	if type(action) ~= "string" or not actions[action] then
 		return { Ok = false }
