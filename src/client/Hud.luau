@@ -74,7 +74,7 @@ local bestPanel = UI.Panel({
 	BackgroundTransparency = 0.1,
 	Parent = UI.Root,
 })
-UI.Wiggle(UI.Label({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Text = "🧻", Parent = bestPanel }), 12, 1.6)
+UI.Wiggle(UI.Icon({ Name = "Icon", Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(76, 76), Parent = bestPanel }, "🧻", "Launch"), 12, 1.6)
 local bannerTitle = UI.Label({
 	Name = "Title",
 	Position = UDim2.fromOffset(88, 6),
@@ -84,6 +84,11 @@ local bannerTitle = UI.Label({
 	Parent = bestPanel,
 })
 UI.TextStroke(bannerTitle, 3)
+local logo = UI.ImageId("Logo")
+if logo then -- the uploaded title logo replaces the text
+	bannerTitle.Text = ""
+	UI.Make("ImageLabel", { Name = "Logo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = logo, ScaleType = Enum.ScaleType.Fit, Parent = bannerTitle })
+end
 local bestText = UI.Label({
 	Name = "Text",
 	Position = UDim2.fromOffset(88, 48),

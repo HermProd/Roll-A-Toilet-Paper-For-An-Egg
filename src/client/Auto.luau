@@ -54,15 +54,14 @@ Menus.Panels.Auto.Focus = switch(104, "AutoRoll", "AUTO ROLL", "Launch once from
 switch(234, "AutoHatch", "AUTO HATCH", "Eggs you win hatch right away. Turn it off to watch the hatch show.")
 UI.Label({ Name = "Pass", Position = UDim2.fromOffset(20, 364), Size = UDim2.new(1, -40, 0, 50), Text = "Smart Auto pass (SHOP): AUTO right away, and auto launches hit " .. string.upper(Config.Auto.SmartGrade) .. "!", TextColor3 = C.Grey, TextWrapped = true, ZIndex = 26, Parent = panel })
 
-local autoButton = UI.Button({
+local autoButton, autoLabel = UI.IconButton({
 	Name = "AutoButton",
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 136),
-	Size = UDim2.fromOffset(170, 48),
-	Text = "AUTO",
+	Position = UDim2.new(1, -16, 0, 140),
+	Size = UDim2.fromOffset(190, 50),
 	Color = C.Grey,
 	Parent = UI.Root,
-}, function()
+}, "🔁", "Auto", function()
 	Menus.Open("Auto")
 end)
 
@@ -82,7 +81,7 @@ local function refresh(data)
 		button.BackgroundColor3 = on and C.Green or C.Grey
 	end
 	local any = unlocked and (s.AutoRoll or s.AutoHatch)
-	autoButton.Text = any and "AUTO: ON" or "AUTO"
+	autoLabel.Text = any and "Auto: ON" or "Auto"
 	autoButton.BackgroundColor3 = any and C.Green or (unlocked and C.Blue or C.Grey)
 end
 Menus.Refreshers.Auto = refresh

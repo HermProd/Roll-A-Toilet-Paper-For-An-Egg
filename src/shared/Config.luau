@@ -273,6 +273,14 @@ local Config = {
 
 	-- ===== Robux: paste your IDs from the Creator Hub (0 = not for sale yet, the shop shows it as "soon") =====
 	-- Game passes (bought once, kept forever)
+	-- ===== UI pictures (the PNGs in art/ui) =====
+	-- Upload them in Studio (View > Asset Manager > Bulk Import), right-click each > Copy Asset ID, and put the
+	-- number here. While a number is 0 the game shows an emoji instead.
+	UIImages = {
+		Pets = 0, Eggs = 0, Upgrades = 0, Paper = 0, Index = 0, Shop = 0, Rewards = 0, Achievements = 0,
+		Rebirth = 0, Worlds = 0, Auto = 0, Settings = 0, Launch = 0, Luck = 0, Sheets = 0, Crown = 0, Logo = 0,
+	},
+
 	GamePasses = {
 		DoubleSheets = { Id = 0, Name = "2x Sheets", About = "Earn double Sheets forever!", Price = 199, Color = Color3.fromRGB(70, 200, 100) },
 		PetSlots = { Id = 0, Name = "+2 Pet Slots", About = "Equip 5 pets instead of 3.", Price = 249, Color = Color3.fromRGB(255, 150, 50) },

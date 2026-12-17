@@ -108,15 +108,14 @@ Menus.Refreshers.Worlds = function(data)
 end
 
 -- ===== The button (under Rebirth, top right) =====
-local worldsButton = UI.Button({
+local worldsButton, worldsLabel = UI.IconButton({
 	Name = "WorldsButton",
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -16, 0, 80),
-	Size = UDim2.fromOffset(170, 48),
-	Text = "WORLDS",
+	Size = UDim2.fromOffset(190, 50),
 	Color = C.Blue,
 	Parent = UI.Root,
-}, function()
+}, "🌍", "Worlds", function()
 	Menus.Open("Worlds")
 end)
 
@@ -130,8 +129,8 @@ local function apply(data)
 		return
 	end
 	local w = data.World or 1
-	local unlockedText = (data.MaxWorld or 1) > 1 and "WORLDS (" .. (data.MaxWorld or 1) .. ")" or "WORLDS"
-	worldsButton.Text = unlockedText
+	local unlockedText = (data.MaxWorld or 1) > 1 and "Worlds (" .. (data.MaxWorld or 1) .. ")" or "Worlds"
+	worldsLabel.Text = unlockedText
 	if w == shownWorld then
 		return
 	end

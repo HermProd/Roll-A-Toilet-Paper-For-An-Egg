@@ -113,6 +113,17 @@ with the **Smart Auto** game pass.
   distance, the paper bar and the next egg show. No name tag on your own roll and no big zone text.
 - **Lighting:** brighter colors (color correction, soft bloom, light haze) in every world.
 
+## UI pictures (art/ui)
+
+17 icons (Pets, Eggs, Upgrades, Paper, Index, Shop, Rewards, Achievements, Rebirth, Worlds, Auto, Settings,
+Launch, Luck, Sheets, Crown), the title Logo, and glossy button/panel frames. `art/Mockup.png` shows how they look
+together. To use them in the game:
+
+1. In Studio: **View > Asset Manager > Bulk Import**, pick the PNGs in `art/ui`.
+2. Right-click each one > **Copy Asset ID**, and send the numbers to Claude (or put them in `Config.UIImages`).
+
+Until then the game shows emoji in the same spots. (The drawings are made by `tools/art`, so they can be changed.)
+
 ## Files
 
 ```

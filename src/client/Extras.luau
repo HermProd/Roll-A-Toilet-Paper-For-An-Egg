@@ -317,8 +317,10 @@ for kind, boost in Config.Boosts do
 	local chip = UI.Label({ Name = kind, Size = UDim2.fromOffset(200, 60), Text = "", TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, Parent = chips })
 	UI.TextStroke(chip, 3)
 	UI.Make("UIPadding", { PaddingLeft = UDim.new(0, 64), Parent = chip })
-	local icon = UI.Label({ Name = "Icon", Position = UDim2.fromOffset(-64, 0), Size = UDim2.fromOffset(60, 60), Text = BOOST_ICONS[kind] or "⚡", TextColor3 = boost.Color, Parent = chip })
-	UI.TextStroke(icon, 2)
+	local icon = UI.Icon({ Name = "Icon", Position = UDim2.fromOffset(-64, 0), Size = UDim2.fromOffset(60, 60), TextColor3 = boost.Color, Parent = chip }, BOOST_ICONS[kind] or "⚡", kind == "Sheets" and "Sheets" or nil)
+	if icon:IsA("TextLabel") then
+		UI.TextStroke(icon, 2)
+	end
 	UI.Wiggle(icon, 10, 2.5)
 	chipLabels[kind] = chip
 end

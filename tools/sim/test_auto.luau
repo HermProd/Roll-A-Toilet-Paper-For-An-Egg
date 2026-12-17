@@ -58,7 +58,7 @@ SIM.advance(0.3)
 find("AutoHatch").Activated:Fire()
 SIM.advance(0.3)
 check(data.Settings.AutoRoll and data.Settings.AutoHatch, "turn both on from the menu")
-check(find("AutoButton").Text == "AUTO: ON", "button says AUTO: ON")
+check(find("Label", find("AutoButton")).Text == "Auto: ON", "button says AUTO: ON")
 find("CloseAuto").Activated:Fire()
 
 -- ===== it launches by itself =====

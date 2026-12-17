@@ -648,21 +648,20 @@ sideButton("Paper", "Paper", C.Blue, "roll")
 sideButton("Index", "Index", C.Blue, "?")
 
 -- Rebirth lives in the top right (with how many rebirths you have)
-local rebirthTop = UI.Button({
+local rebirthTop, rebirthLabel = UI.IconButton({
 	Name = "RebirthButton",
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -16, 0, 16),
-	Size = UDim2.fromOffset(170, 56),
-	Text = "REBIRTH",
+	Size = UDim2.fromOffset(190, 56),
 	Color = C.Red,
 	Parent = UI.Root,
-}, function()
+}, "🔄", "Rebirth", function()
 	Menus.Open("Rebirth")
 end)
 local function updateTop(data)
 	if data then
 		local ready = data.Sheets >= (data.RebirthCost or math.huge)
-		rebirthTop.Text = (ready and "REBIRTH!" or "REBIRTH") .. ((data.Rebirths or 0) > 0 and (" [" .. data.Rebirths .. "]") or "")
+		rebirthLabel.Text = (ready and "Rebirth!" or "Rebirth") .. ((data.Rebirths or 0) > 0 and (" [" .. data.Rebirths .. "]") or "")
 		rebirthTop.BackgroundColor3 = ready and C.Red or Color3.fromRGB(170, 80, 80)
 	end
 end

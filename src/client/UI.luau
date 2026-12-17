@@ -105,11 +105,40 @@ function UI.Gloss(frame, amount)
 	})
 end
 
+-- An icon: the uploaded picture (Config.UIImages) if there is one, otherwise the emoji
+local EMOJI_IMAGE = {
+	["🐾"] = "Pets", ["🥚"] = "Eggs", ["📈"] = "Upgrades", ["🧻"] = "Paper", ["📖"] = "Index", ["🛒"] = "Shop",
+	["🎁"] = "Rewards", ["⭐"] = "Achievements", ["🍀"] = "Luck", ["⚙️"] = "Settings",
+	["🔄"] = "Rebirth", ["🌍"] = "Worlds", ["🔁"] = "Auto",
+}
+function UI.ImageId(key)
+	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+	local id = Config.UIImages and Config.UIImages[key]
+	if type(id) == "number" and id > 0 then
+		return "rbxassetid://" .. id
+	end
+	return nil
+end
+function UI.Icon(props, emoji, imageKey)
+	local image = UI.ImageId(imageKey or EMOJI_IMAGE[emoji] or "")
+	if image then
+		props.Text = nil
+		props.TextColor3 = nil
+		local icon = UI.Make("ImageLabel", { BackgroundTransparency = 1, Image = image, ScaleType = Enum.ScaleType.Fit })
+		for key, value in props do
+			icon[key] = value
+		end
+		return icon
+	end
+	props.Text = emoji
+	return UI.Label(props)
+end
+
 -- A wide simulator-style button: big emoji icon on the left, label on the right
 function UI.IconButton(props, icon, text, onClick)
 	props.Text = ""
 	local button = UI.Button(props, onClick)
-	local iconLabel = UI.Label({ Name = "Icon", Size = UDim2.new(0, 46, 1, 0), Text = icon, TextColor3 = C.White, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
+	local iconLabel = UI.Icon({ Name = "Icon", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(0, 54, 1, 8), TextColor3 = C.White, ZIndex = (props.ZIndex or 1) + 1, Parent = button }, icon)
 	local label = UI.Label({ Name = "Label", Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -50, 1, 0), Text = text, TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = (props.ZIndex or 1) + 1, Parent = button })
 	UI.TextStroke(label, 2)
 	UI.Wiggle(iconLabel, 9, 2 + math.random())
